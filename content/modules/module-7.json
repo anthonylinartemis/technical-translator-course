@@ -1,0 +1,558 @@
+{
+  "id": 7,
+  "title": "Security, Reliability, and Professional Practices",
+  "subtitle": "Auth patterns, middleware stacks, error handling, testing, CI/CD, Docker, and technical debt -- through your own finance code",
+  "estimatedTime": "55 min",
+  "sections": [
+    {
+      "id": "7.1",
+      "title": "Authentication: The Velvet Rope of Software",
+      "content": "Every financial system has access controls. Bloomberg terminals require a subscription. SEC EDGAR requires a User-Agent header. Your bank requires multi-factor authentication. In software, **authentication** (proving who you are) and **authorization** (proving what you're allowed to do) are the first line of defense.\n\nYour projects implement authentication at multiple levels. The Artemis backend has a sophisticated auth system that handles API keys, email whitelists, JWT tokens, and subscription tiers. Your DCF calculator uses a simpler approach -- a serverless proxy that injects an API key server-side so it's never exposed to the browser.\n\nLet's look at both patterns and understand when to use which.",
+      "personalExample": {
+        "repoName": "artemis-dcf-calculator",
+        "filePath": "api/artemis/[...path].ts",
+        "language": "TypeScript",
+        "codeSnippet": "export default async function handler(req: VercelRequest, res: VercelResponse) {\n  if (req.method === 'OPTIONS') {\n    res.setHeader('Access-Control-Allow-Origin', '*');\n    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');\n    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');\n    return res.status(200).end();\n  }\n\n  const apiKey = process.env.ARTEMIS_API_KEY;\n  if (!apiKey) {\n    return res.status(500).json({ error: 'ARTEMIS_API_KEY not configured' });\n  }\n\n  // Collect all other query params (excluding proxyPath and Vercel internals)\n  const searchParams = new URLSearchParams();\n  searchParams.set('APIKey', apiKey);\n  for (const [key, value] of Object.entries(req.query)) {\n    if (key === 'proxyPath' || key === 'path' || key === '...path') continue;\n    if (typeof value === 'string') {\n      searchParams.set(key, value);\n    }\n  }\n\n  const fullUrl = `${ARTEMIS_BASE_URL}/${proxyPath}?${searchParams.toString()}`;\n\n  try {\n    const response = await fetch(fullUrl, {\n      method: 'GET',\n      headers: { 'Accept': 'application/json' },\n    });\n\n    if (!response.ok) {\n      const errorText = await response.text();\n      console.error('Artemis API error:', response.status, errorText.slice(0, 200));\n      return res.status(response.status).json({\n        error: 'Artemis API error',\n        status: response.status,\n      });\n    }\n\n    const data = await response.json();\n    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');\n    return res.status(200).json(data);\n  } catch (error) {\n    console.error('Artemis proxy error:', error);\n    return res.status(500).json({\n      error: 'Failed to fetch from Artemis',\n      message: error instanceof Error ? error.message : 'Unknown error',\n    });\n  }\n}",
+        "annotations": {
+          "1": "Serverless function: runs on Vercel's servers, not in the browser. The browser never sees the API key.",
+          "2": "CORS preflight handling: browsers send OPTIONS requests before actual API calls for security.",
+          "8": "API key from environment variable: process.env.ARTEMIS_API_KEY. Stored in Vercel's secrets, not in code.",
+          "9": "Fail fast: if the key isn't configured, return a 500 error immediately. Don't try to call the API without auth.",
+          "15": "The proxy injects the API key into the outgoing request. The browser calls your proxy; the proxy calls Artemis with the real key.",
+          "30": "Error handling: if Artemis returns an error, log it server-side and return a sanitized error to the client.",
+          "37": "Cache header: responses are cached for 60 seconds. Reduces load on the Artemis API and speeds up the app.",
+          "40": "Catch-all error handler: even unexpected failures return a structured JSON error, not a raw crash."
+        },
+        "explanation": "This is your serverless API proxy for the DCF calculator. It solves a critical security problem: how do you call an authenticated API from a browser app without exposing the API key? The answer is a proxy -- the browser calls your Vercel function, and the function calls Artemis with the real key. The key never leaves the server."
+      },
+      "artemisExample": {
+        "repoName": "artemis-backend",
+        "filePath": "artemis/auth/auth_client.py",
+        "language": "Python",
+        "codeSnippet": "def authenticate(request, allow_anonymous=True, increment_call_counter=True):\n    \"\"\"\n    :raises ArtemisExceptions when user isn't authenticated\n    :return: subscription type\n    :rtype: str\n    \"\"\"\n    email_address = request.GET.get(EMAIL_PARAM)\n\n    artemis_api_key = None\n    for api_key_param in API_KEY_PARAMS:\n        artemis_api_key = request.GET.get(api_key_param)\n        if artemis_api_key:\n            break\n\n    if artemis_api_key:\n        if not sheets_api_key.is_key_valid(artemis_api_key):\n            raise NotArtemisProUserException(\"Artemis API Key is not valid\")\n        else:\n            return \"SUBSCRIPTION_STRIPE\"\n\n    if email_address:\n        if email_address in whitelist:\n            return \"WHITELISTED\"\n        if not is_email_associated_with_subscription(email_address):\n            client_header = request.headers.get(\"X-Art-Client\")\n            plugin_client_header = client_header and (\n                client_header.startswith(\"excel\") or client_header == \"googlesheets\"\n            )\n            if not plugin_client_header:\n                raise NotArtemisProUserException(\"User does not have a subscription\")\n            return \"ANONYMOUS_SHEETS\"",
+        "annotations": {
+          "1": "authenticate() is the gatekeeper function. Every API request passes through it.",
+          "6": "Returns a subscription type string: WHITELISTED, SUBSCRIPTION_STRIPE, ANONYMOUS_SHEETS, etc.",
+          "9": "Checks multiple API key parameter names: artemisSheetsAPIKey and APIKey. Backward compatibility.",
+          "15": "First auth path: valid API key -> SUBSCRIPTION_STRIPE. Fastest path for paying customers.",
+          "21": "Second auth path: email in whitelist -> WHITELISTED. Employees bypass subscription checks.",
+          "24": "Third path: email with subscription check. Falls through to plugin detection if no subscription.",
+          "28": "Plugin detection: Excel/Google Sheets clients get special treatment with call counters."
+        },
+        "explanation": "The Artemis backend has a multi-tier auth system -- like a building with different access levels. API key holders get the express lane. Whitelisted employees get a badge. Subscription users get verified. Plugin users get limited free access with a monthly cap. Each tier returns a different subscription type that controls what data the user can access."
+      },
+      "analogy": {
+        "financeConcept": "Bloomberg terminal access: subscription -> login -> per-seat licensing -> feature tiers",
+        "techConcept": "API authentication: API key -> email verification -> subscription check -> feature authorization",
+        "explanation": "Both are tiered access systems. Bloomberg has different subscription levels (Basic, Professional, Enterprise) that unlock different data. The Artemis auth system has different tiers (ANONYMOUS, SUBSCRIPTION_STRIPE, WHITELISTED) that unlock different API capabilities. The pattern is identical: identify who you are, verify your access level, grant appropriate permissions."
+      },
+      "deepDive": "### The Proxy Pattern: Why Your DCF Calculator Doesn't Expose the API Key\n\nYour DCF calculator runs in a browser. Anything in the browser is visible to the user -- including API keys. If you put the Artemis API key in your frontend JavaScript, anyone could:\n1. Open browser DevTools\n2. Find the key in network requests\n3. Use it for their own requests, potentially hitting rate limits or racking up costs\n\nThe **serverless proxy** pattern solves this:\n- Browser calls `your-app.vercel.app/api/artemis/...` (no key needed)\n- Vercel function reads the key from `process.env` (server-side only)\n- Function calls `data-svc.artemisxyz.com/...?APIKey=xxx` (key injected server-side)\n- Browser never sees the actual API key\n\nThis is like a concierge service: you tell the concierge what you want, the concierge uses their access to get it, and you never see the concierge's credentials.",
+      "reflection": "Your DCF calculator uses a proxy to hide the API key. The DAT Monitor uses a config.js file (gitignored) with the API key directly in the browser. What's the security difference between these approaches? When might the simpler approach be acceptable?"
+    },
+    {
+      "id": "7.2",
+      "title": "Middleware: The Assembly Line of Request Processing",
+      "content": "When a request hits the Artemis backend, it doesn't go directly to your API endpoint. Instead, it passes through a **middleware stack** -- a series of processing steps that run before and after your code. Each middleware does one specific job: log the request, check CORS headers, measure latency, track errors.\n\nThink of it as an assembly line. A raw material (HTTP request) enters the factory, passes through stations (middleware), gets processed by the machine (your API endpoint), and exits through the same stations in reverse (adding headers, logging, caching).\n\nIn finance terms, this is like the lifecycle of a trade: the order passes through compliance, risk management, and execution before hitting the exchange, then the confirmation passes back through settlement and reporting.",
+      "personalExample": {
+        "repoName": "artemis-backend",
+        "filePath": "artemis/core/middleware.py",
+        "language": "Python",
+        "codeSnippet": "class InstrumentationMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        start = time.time()\n        response = self.get_response(request)\n        end = time.time()\n        view_name = (\n            request.resolver_match.func.__qualname__ if request.resolver_match else None\n        )\n        statsd.histogram(\n            \"http.latency_ms\",\n            (end - start) * 1000,\n            tags=[\n                f\"method:{request.method}\",\n                f\"view:{view_name}.{request.method}\",\n                f\"status:{response.status_code}\",\n            ],\n        )\n        return response",
+        "annotations": {
+          "1": "InstrumentationMiddleware: measures how long every request takes. Like trade execution latency monitoring.",
+          "2": "__init__ receives the next middleware in the chain. Each middleware wraps the next one like nesting dolls.",
+          "5": "__call__ makes this class callable like a function. It runs on every HTTP request.",
+          "6": "start = time.time(): record the timestamp before processing. Like a trade order timestamp.",
+          "7": "self.get_response(request): pass the request down the chain to the next middleware and eventually to the view.",
+          "8": "end = time.time(): record when processing finished. The difference is the latency.",
+          "12": "statsd.histogram: send the latency metric to Datadog for monitoring. Tagged with method, view, and status code.",
+          "15": "Tags: method (GET/POST), view (which API endpoint), status (200/404/500). Like trade metadata (asset, side, venue)."
+        },
+        "explanation": "This middleware wraps every single API request. It starts a timer, lets the request process, then measures how long it took and sends the metric to Datadog. This is how the Artemis team monitors API performance -- they can see which endpoints are slow, which are erroring, and how latency trends over time."
+      },
+      "artemisExample": {
+        "repoName": "artemis-backend",
+        "filePath": "artemis/settings.py",
+        "language": "Python",
+        "codeSnippet": "MIDDLEWARE = [\n    \"artemis.core.middleware.InstrumentationMiddleware\",\n    \"log_request_id.middleware.RequestIDMiddleware\",\n    \"artemis.core.middleware.SentryTracingMiddleware\",\n    \"corsheaders.middleware.CorsMiddleware\",\n    \"django.middleware.common.CommonMiddleware\",\n    \"django.middleware.security.SecurityMiddleware\",\n    \"whitenoise.middleware.WhiteNoiseMiddleware\",\n    \"django.contrib.sessions.middleware.SessionMiddleware\",\n    \"django.middleware.common.CommonMiddleware\",\n    \"django.middleware.csrf.CsrfViewMiddleware\",\n    \"django.contrib.auth.middleware.AuthenticationMiddleware\",\n    \"django.contrib.messages.middleware.MessageMiddleware\",\n    \"django.middleware.clickjacking.XFrameOptionsMiddleware\",\n    \"artemis.core.middleware.CacheDefaultOffMiddleware\",\n    \"artemis.core.middleware.LoggingMiddleware\",\n]",
+        "annotations": {
+          "1": "MIDDLEWARE list: defines the order of the assembly line. Order matters -- each runs in sequence.",
+          "2": "First: InstrumentationMiddleware (timing). Wraps everything so it measures total latency.",
+          "3": "Second: RequestIDMiddleware. Assigns a unique ID to every request for tracing through logs.",
+          "4": "Third: SentryTracingMiddleware. Connects request IDs to Sentry error tracking.",
+          "5": "Fourth: CorsMiddleware. Handles cross-origin requests (browser security).",
+          "7": "SecurityMiddleware: adds security headers (HSTS, X-Content-Type-Options, etc.).",
+          "11": "CsrfViewMiddleware: prevents cross-site request forgery attacks.",
+          "14": "CacheDefaultOffMiddleware: disables caching by default (data freshness over speed).",
+          "15": "Last: LoggingMiddleware. Logs every request with details. Bookend with InstrumentationMiddleware."
+        },
+        "explanation": "This is the full middleware stack for the Artemis backend. Every API request passes through all 15 middleware layers. The first (Instrumentation) starts the timer, and the last (Logging) records the details. In between: request IDs for tracing, Sentry for errors, CORS for browser security, CSRF protection, authentication, and more. It's a complete processing pipeline."
+      },
+      "analogy": {
+        "financeConcept": "Trade lifecycle: Order entry -> Compliance check -> Risk check -> Execution -> Confirmation -> Settlement -> Reporting",
+        "techConcept": "Middleware stack: Timing -> Request ID -> Error tracking -> CORS -> Security -> Auth -> Cache -> Logging",
+        "explanation": "Both are sequential processing pipelines where each step adds a specific layer of functionality. In a trade lifecycle, you can't skip compliance or risk checks. In a middleware stack, you can't skip security or authentication. The order is intentional and each layer serves a specific purpose."
+      },
+      "reflection": "The middleware list starts with InstrumentationMiddleware (timing) and ends with LoggingMiddleware. Why does timing go first and logging go last? Think about what each measures and when they need to capture their data."
+    },
+    {
+      "id": "7.3",
+      "title": "Error Handling: Fail Loudly, Recover Gracefully",
+      "content": "In finance, the worst kind of error is a **silent** error -- a position that's wrong but doesn't trigger any alarm. A $1M position accidentally booked as $100K won't blow up your P&L immediately, but it's silently wrong, and when it's discovered, the damage has compounded.\n\nIn software, silent errors are equally dangerous. Your DAT Monitor bible.md calls this out explicitly: **Fail Loudly**. But failing loudly doesn't mean crashing on everything -- it means making errors visible while recovering gracefully where possible.\n\nYour projects demonstrate two complementary error handling patterns: the retry-with-backoff pattern for network calls, and the fail-loudly pattern for data integrity.",
+      "personalExample": {
+        "repoName": "DAT-Monitor",
+        "filePath": "scraper/fetcher.py",
+        "language": "Python",
+        "codeSnippet": "def _sec_request(url: str, retries: int = 3) -> str:\n    \"\"\"Fetch a URL from SEC EDGAR with proper User-Agent and rate limiting.\n\n    Includes retry logic for transient failures (429, 503, connection errors).\n    Raises urllib.error.URLError on network failures.\n    Raises ValueError on non-200 responses after all retries.\n    \"\"\"\n    global _last_request_time\n\n    last_error = None\n    for attempt in range(retries):\n        # Rate limit: wait if needed (increase delay on retries)\n        delay = _REQUEST_DELAY_SECONDS * (attempt + 1)\n        elapsed = time.monotonic() - _last_request_time\n        if elapsed < delay:\n            time.sleep(delay - elapsed)\n\n        req = urllib.request.Request(url)\n        req.add_header(\"User-Agent\", USER_AGENT)\n        req.add_header(\"Accept\", \"application/json, text/html, */*\")\n\n        try:\n            with urllib.request.urlopen(req, timeout=30) as resp:\n                _last_request_time = time.monotonic()\n                if resp.status != 200:\n                    raise ValueError(\n                        f\"SEC EDGAR returned status {resp.status} for {url}\"\n                    )\n                return raw.decode(\"utf-8\", errors=\"replace\")\n        except urllib.error.HTTPError as e:\n            last_error = e\n            if e.code in (429, 500, 502, 503, 504):\n                logger.warning(\n                    \"SEC EDGAR HTTP %d for %s, retrying (%d/%d)\",\n                    e.code, url, attempt + 1, retries\n                )\n                time.sleep(2 ** attempt)  # Exponential backoff\n                continue\n            if e.code == 403:\n                logger.error(\n                    \"SEC EDGAR 403 Forbidden for %s - check User-Agent compliance\",\n                    url\n                )\n            raise ValueError(\n                f\"SEC EDGAR HTTP {e.code} for {url}: {e.reason}\"\n            ) from e\n\n    raise ValueError(f\"SEC EDGAR failed after {retries} retries: {last_error}\")",
+        "annotations": {
+          "1": "Function signature: retries=3 with documented failure modes. The caller knows what can go wrong.",
+          "4": "Docstring lists both retry cases (429, 503) and fatal cases (non-200 after retries). Complete error contract.",
+          "11": "Retry loop: try up to 3 times before giving up. Transient network issues get multiple chances.",
+          "13": "Adaptive delay: increases with each attempt. Attempt 1 waits 0.11s, attempt 2 waits 0.22s, attempt 3 waits 0.33s.",
+          "19": "User-Agent header: SEC requires this for rate limit compliance. Missing it gets you blocked.",
+          "32": "Retry on 429 (rate limited), 500-504 (server errors). These are transient -- retrying often works.",
+          "37": "Exponential backoff: wait 1s, 2s, 4s between retries. Gives the server time to recover.",
+          "39": "403 Forbidden: log as error, don't retry. This is a permanent rejection, not a transient issue.",
+          "47": "Final raise: if all retries fail, throw with context. Never silently return empty data."
+        },
+        "explanation": "This function implements the retry-with-backoff pattern. Transient errors (server overloaded, rate limited) get retried with increasing delays. Permanent errors (403 Forbidden) fail immediately. After all retries are exhausted, it raises an error with full context -- it never silently returns empty data. This is 'Fail Loudly' in action."
+      },
+      "artemisExample": {
+        "repoName": "artemis-backend",
+        "filePath": "artemis/core/middleware.py",
+        "language": "Python",
+        "codeSnippet": "class LoggingMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        response = self.get_response(request)\n\n        try:\n            info = RequestInfo.build(request, response)\n            logger.info(\"RequestInfo: %s\", info.to_jsonl())\n        except Exception:\n            logger.warning(\"failed to build request info\", exc_info=True)\n        finally:\n            return response",
+        "annotations": {
+          "1": "LoggingMiddleware: runs after every request to log details. The last step in the middleware pipeline.",
+          "6": "Get the response first, then log it. Logging should never block the response from reaching the user.",
+          "8": "try block: attempt to build structured log entry with request and response details.",
+          "9": "RequestInfo.build: creates a structured log object. to_jsonl() makes it machine-parseable.",
+          "10": "logger.info: log at INFO level. Every request gets a structured log entry for later analysis.",
+          "11": "except Exception: if logging itself fails, log a warning but DON'T crash the request.",
+          "12": "exc_info=True: include the full stack trace in the warning. Fail loudly about the logging failure.",
+          "13": "finally: return response: the response ALWAYS gets returned, even if logging completely crashes."
+        },
+        "explanation": "This middleware demonstrates graceful error handling. It tries to log every request, but if logging fails, it logs a warning about the failure and still returns the response. The user's request is never interrupted by a logging bug. But the logging failure IS visible (logger.warning with exc_info=True) -- it's not silently swallowed."
+      },
+      "analogy": {
+        "financeConcept": "Trade error handling: retry on connection timeout, fail on insufficient funds, always log the attempt",
+        "techConcept": "HTTP error handling: retry on 503 with backoff, fail on 403, always raise with context after retries exhausted",
+        "explanation": "Both distinguish between transient issues (try again) and permanent issues (stop and report). A trading system retries on connection timeouts but fails immediately on 'account frozen.' The SEC fetcher retries on 503 but fails on 403. Both always log the outcome -- success or failure -- for audit trails."
+      },
+      "reflection": "The _sec_request function uses exponential backoff (1s, 2s, 4s). Why increasing delays instead of fixed delays? Think about what happens to a server that's already overloaded if 1000 clients all retry at the same fixed interval."
+    },
+    {
+      "id": "7.4",
+      "title": "Testing: Proving Your Numbers Are Right",
+      "content": "In finance, you'd never submit an audit without verifying the numbers. Every total must reconcile. Every formula must be checked. Testing in software serves the exact same purpose: **proving that code produces correct results**.\n\nYour DAT Monitor project has a comprehensive test suite that tests three things:\n1. **Unit tests**: Does each individual function produce correct output?\n2. **Integration tests**: Do the components work together correctly?\n3. **Schema validation tests**: Does the real data.json match the expected structure?\n\nThe third category is especially interesting -- it's testing the data itself, not just the code. Like an auditor checking that financial statements have all required fields and correct totals.",
+      "personalExample": {
+        "repoName": "DAT-Monitor",
+        "filePath": "tests/test_parser.py",
+        "language": "Python",
+        "codeSnippet": "class TestClassification:\n    def test_normal_token_holding(self) -> None:\n        text = \"purchased 13,627 BTC for treasury\"\n        result = classify(text)\n        assert result.classification == HoldingClassification.TOKEN_HOLDING\n\n    def test_ambiguous_no_keywords_returns_unknown(self) -> None:\n        text = \"Company announced quarterly results\"\n        result = classify(text)\n        assert result.classification == HoldingClassification.UNKNOWN\n\n    def test_share_keywords_dominant(self) -> None:\n        text = \"Board approved stock repurchase buyback program\"\n        result = classify(text)\n        assert result.classification == HoldingClassification.SHARE_BUYBACK\n\n    def test_tie_returns_unknown(self) -> None:\n        # One share keyword, one token keyword → tie → UNKNOWN\n        text = \"buyback of token\"\n        result = classify(text)\n        assert result.classification == HoldingClassification.UNKNOWN\n\n    def test_keywords_captured_in_result(self) -> None:\n        result = classify(\"purchased 13,627 BTC for treasury\")\n        assert \"purchased\" in result.confidence_keywords\n        assert \"treasury\" in result.confidence_keywords",
+        "annotations": {
+          "1": "TestClassification: a group of tests for the classify() function. Each test checks one specific behavior.",
+          "2": "test_normal_token_holding: the happy path. Given clear token-related text, classify it correctly.",
+          "3": "Real example text: 'purchased 13,627 BTC for treasury' -- actual language from SEC filings.",
+          "5": "assert: this MUST be true. If classification isn't TOKEN_HOLDING, the test fails.",
+          "7": "test_ambiguous: what happens with no keywords? Should return UNKNOWN, not guess.",
+          "16": "test_tie: 'buyback of token' has one share keyword and one token keyword. Tie -> UNKNOWN.",
+          "18": "Comment explains WHY this is a tie. Documentation inside tests is valuable.",
+          "22": "test_keywords_captured: verifies that matched keywords are included in the result for debugging."
+        },
+        "explanation": "You wrote these tests to verify that the DAT Monitor classifier works correctly. Each test gives the classify() function a specific input and checks that the output matches expectations. The tests cover: happy path (clear classification), edge cases (no keywords), and the critical tie scenario that caused the original FGNX bug."
+      },
+      "artemisExample": {
+        "repoName": "DAT-Monitor",
+        "filePath": "tests/test_data_integrity.py",
+        "language": "Python",
+        "codeSnippet": "class TestTotalsAccuracy:\n    def test_totals_match_sum_of_tokens(self, data: dict) -> None:\n        for token_group, company_list in data[\"companies\"].items():\n            expected = sum(c.get(\"tokens\", 0) for c in company_list)\n            actual = data[\"totals\"].get(token_group, 0)\n            assert actual == expected, (\n                f\"{token_group}: totals says {actual}, \"\n                f\"sum of companies says {expected}\"\n            )\n\n\nclass TestDataConstraints:\n    def test_tickers_unique_within_each_group(self, data: dict) -> None:\n        for token_group, company_list in data[\"companies\"].items():\n            tickers = [c[\"ticker\"] for c in company_list]\n            assert len(tickers) == len(set(tickers)), (\n                f\"Duplicate tickers in {token_group}: {tickers}\"\n            )\n\n    def test_all_tokens_non_negative(self, data: dict) -> None:\n        for token_group, company_list in data[\"companies\"].items():\n            for company in company_list:\n                assert company[\"tokens\"] >= 0, (\n                    f\"{company['ticker']} has negative tokens: {company['tokens']}\"\n                )",
+        "annotations": {
+          "1": "TestTotalsAccuracy: tests that totals actually match the sum of individual company tokens. Reconciliation.",
+          "3": "For EACH token group (BTC, ETH, SOL...), sum all company tokens and compare to the stated total.",
+          "4": "expected = sum of all individual company token counts. The ground truth.",
+          "5": "actual = what data.json says the total is. The stated figure.",
+          "6": "assert actual == expected: if these don't match, there's a data integrity bug. Like a balance sheet that doesn't balance.",
+          "12": "test_tickers_unique: no duplicate tickers within a group. Like checking for duplicate account numbers.",
+          "15": "set() removes duplicates. If len(list) != len(set), there are duplicates. Elegant integrity check.",
+          "19": "test_all_tokens_non_negative: a company can't hold negative tokens. Basic sanity check."
+        },
+        "explanation": "These are schema validation tests that run against the REAL data.json file. They verify: totals match the sum of parts (reconciliation), no duplicate tickers (uniqueness), and no negative token counts (sanity). This is identical to an auditor checking that a balance sheet balances and all entries are valid."
+      },
+      "analogy": {
+        "financeConcept": "Financial audit: totals reconcile, no duplicate entries, all values non-negative, required fields present",
+        "techConcept": "Data integrity tests: totals match sums, no duplicate tickers, tokens >= 0, required fields present",
+        "explanation": "Both verify correctness through systematic checks. An auditor doesn't just eyeball the numbers -- they have a checklist: do the subtotals add up? Are there duplicate entries? Are any values impossible (negative inventory)? Your data integrity tests do the exact same thing, automatically, every time the code runs."
+      },
+      "deepDive": "### The Test Pyramid\n\nTests come in three layers:\n\n1. **Unit tests** (fast, many): Test individual functions in isolation. `classify('9M share buyback')` should return SHARE_BUYBACK.\n2. **Integration tests** (medium speed, some): Test components working together. `should_update()` uses `_contains_confirmation()` correctly.\n3. **End-to-end tests** (slow, few): Test the full pipeline. Scrape a filing, parse it, update the data.\n\nYour DAT Monitor test suite is well-shaped:\n- `test_parser.py` -- Unit tests for the classifier\n- `test_state_guard.py` -- Integration tests for oscillation prevention\n- `test_data_integrity.py` -- Schema validation against real data\n\nMost of your tests are unit tests (fast, focused) with a few integration tests. This is the right balance.",
+      "reflection": "The test_totals_match_sum_of_tokens test checks that stated totals match actual sums. Why is this test especially important for a dashboard that displays totals prominently? What would happen if a scraper update changed individual company tokens but forgot to update the total?"
+    },
+    {
+      "id": "7.5",
+      "title": "Immutability: The Locked Cell in Your Spreadsheet",
+      "content": "In Excel, you can lock cells to prevent accidental edits. If a formula references cell B2, you don't want someone accidentally typing over B2 and breaking the formula. **Immutability** in code is the same concept: once data is created, it cannot be changed.\n\nYour DAT Monitor bible.md mandates 'Immutable by Default' for financial logic. The project implements this through frozen Python dataclasses -- objects that cannot be modified after creation. If you try to change a field, Python throws an error.\n\nThis prevents an entire class of bugs: no function can accidentally mutate data that another function depends on.",
+      "personalExample": {
+        "repoName": "DAT-Monitor",
+        "filePath": "scraper/models.py",
+        "language": "Python",
+        "codeSnippet": "@dataclass(frozen=True)\nclass Transaction:\n    \"\"\"One purchase/acquisition transaction for a company.\"\"\"\n\n    date: str\n    asset: str\n    quantity: int\n    price_usd: int\n    total_cost: int\n    cumulative_tokens: int\n    avg_cost_basis: int\n    source: str = \"\"\n    fingerprint: str = \"\"\n\n    def to_json_dict(self) -> dict:\n        result = {\n            \"date\": self.date,\n            \"asset\": self.asset,\n            \"quantity\": self.quantity,\n            \"priceUsd\": self.price_usd,\n            \"totalCost\": self.total_cost,\n            \"cumulativeTokens\": self.cumulative_tokens,\n            \"avgCostBasis\": self.avg_cost_basis,\n        }\n        if self.source:\n            result[\"source\"] = self.source\n        fp = self.fingerprint or f\"{self.date}:{self.asset}:{self.total_cost}\"\n        result[\"fingerprint\"] = fp\n        return result",
+        "annotations": {
+          "1": "@dataclass(frozen=True): the frozen=True flag makes all fields read-only after creation. Like locking a row in Excel.",
+          "2": "Transaction: represents one purchase event. Date, asset, quantity, price -- financial data that should never change.",
+          "5": "date: str -- the acquisition date. Once recorded, this should never be mutated.",
+          "7": "quantity: int -- how many tokens were purchased. Immutable prevents accidental double-counting.",
+          "9": "total_cost: int -- total dollar amount. Financial data that absolutely must not change after recording.",
+          "12": "source: str = '' -- optional source URL. Default empty string, but once set, cannot be changed.",
+          "13": "fingerprint: str = '' -- unique identifier for dedup. Generated from date:asset:totalCost.",
+          "27": "fingerprint auto-generated from date, asset, and total_cost if not provided. Ensures every transaction has a unique ID."
+        },
+        "explanation": "Every financial data object in the DAT Monitor is frozen -- once created, it cannot be modified. If you try `transaction.quantity = 500`, Python will raise a FrozenInstanceError. This prevents bugs where one part of the code accidentally changes data that another part depends on. It's the same reason you lock cells in Excel: protect critical data from accidental edits."
+      },
+      "artemisExample": {
+        "repoName": "DAT-Monitor",
+        "filePath": "scraper/state_guard.py",
+        "language": "Python",
+        "codeSnippet": "def record_update(\n    update: ScrapedUpdate,\n    history: dict[str, HoldingRecord],\n    date: str,\n) -> dict[str, HoldingRecord]:\n    \"\"\"Return a new history dict with the update recorded.\n\n    Immutable pattern: original dict is not modified.\n    \"\"\"\n    key = f\"{update.ticker}:{update.token}\"\n    new_history = dict(history)\n\n    existing = history.get(key)\n    if existing:\n        new_seen = existing.seen_values | frozenset({update.new_value})\n    else:\n        new_seen = frozenset({update.new_value})\n\n    new_history[key] = HoldingRecord(\n        last_confirmed_value=update.new_value,\n        seen_values=new_seen,\n        last_update_date=date,\n    )\n\n    return new_history",
+        "annotations": {
+          "1": "record_update: takes the old history and returns a NEW history. Never modifies the input.",
+          "6": "Docstring explicitly states: 'original dict is not modified.' This is a contract.",
+          "8": "Immutable pattern: the function documents its immutability guarantee.",
+          "11": "new_history = dict(history): creates a COPY. The original dict is untouched.",
+          "15": "frozenset union: existing.seen_values | {new value} creates a NEW frozenset, doesn't modify the old one.",
+          "19": "HoldingRecord is also frozen -- creating a new one instead of modifying the old one.",
+          "24": "return new_history: the caller gets a new dict. They can compare old vs new if needed."
+        },
+        "explanation": "This function demonstrates the immutable pattern in action. Instead of modifying the existing history dict, it creates a complete copy, makes changes to the copy, and returns the new version. The original history is never touched. This makes the function safe to call in any context -- even if something goes wrong, the original data is preserved."
+      },
+      "analogy": {
+        "financeConcept": "Locked cells in Excel: protect formulas and historical data from accidental edits",
+        "techConcept": "Frozen dataclasses: prevent code from accidentally modifying financial records after creation",
+        "explanation": "Both protect data integrity. In Excel, you lock cells so a clumsy keystroke doesn't overwrite a formula. In Python, you freeze dataclasses so no function can accidentally change a transaction record. The test for record_update even verifies this: 'test_returns_new_dict_original_unmodified' proves the original data is untouched."
+      },
+      "reflection": "The test_state_guard.py file includes a test called 'test_returns_new_dict_original_unmodified.' Why would a developer write a test specifically to verify that the original data wasn't changed? What bug would this catch?"
+    },
+    {
+      "id": "7.6",
+      "title": "CI/CD: The Automated Compliance Department",
+      "content": "In finance, every trade goes through compliance checks before execution. You don't manually verify each trade -- the compliance system runs automatically. **CI/CD** (Continuous Integration / Continuous Deployment) is the same concept for code: automated checks that run on every change to ensure nothing is broken before it reaches production.\n\nYour Artemis dbt project has a CI pipeline that automatically compiles every dbt model when code is pushed. If a model has a syntax error, references a non-existent table, or breaks a dependency, the pipeline catches it before it reaches production.\n\nThis is your automated compliance department -- it never sleeps, never gets tired, and blocks every bad change.",
+      "personalExample": {
+        "repoName": "artemis-dbt",
+        "filePath": ".github/workflows/compile.yml",
+        "language": "YAML",
+        "codeSnippet": "name: Compile\non:\n  push:\n    branches: main\n  pull_request:\n    branches: main\n  workflow_dispatch:\nenv:\n  SYSTEM_SNOWFLAKE_USER: ${{ secrets.SYSTEM_SNOWFLAKE_USER }}\n  SYSTEM_SNOWFLAKE_PASSWORD: ${{ secrets.SYSTEM_SNOWFLAKE_PASSWORD }}\n  SYSTEM_SNOWFLAKE_ROLE: ${{ secrets.SYSTEM_SNOWFLAKE_ROLE }}\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}\n  cancel-in-progress: true\njobs:\n  build:\n    runs-on: ubuntu-22.04\n    strategy:\n      fail-fast: false\n      matrix:\n        include:\n          - project: root\n            project-path: \".\"\n          - project: nextgen_dbt\n            project-path: \"nextgen_dbt\"\n    steps:\n      - name: Check out PR\n        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n\n      - name: Init dbt\n        uses: ./.github/actions/init-dbt\n\n      - name: Compile\n        working-directory: ${{ matrix.project-path }}\n        run: |\n          dbt deps\n          dbt compile --threads 16 --target prod",
+        "annotations": {
+          "1": "name: Compile -- the pipeline name. This runs on every push and PR to main.",
+          "3": "Triggers: push to main, pull requests to main, or manual trigger (workflow_dispatch).",
+          "9": "Secrets: Snowflake credentials stored in GitHub secrets. Never hardcoded in the file.",
+          "12": "Concurrency: if two pushes happen quickly, cancel the older run. Saves compute.",
+          "13": "cancel-in-progress: true -- don't waste time compiling outdated code.",
+          "18": "fail-fast: false -- even if one project fails, compile the other. Get all errors at once.",
+          "20": "Matrix strategy: runs for both root and nextgen_dbt projects in parallel. Like auditing two funds simultaneously.",
+          "28": "Pinned action version (commit hash, not tag). Prevents supply chain attacks from tampered GitHub Actions.",
+          "35": "dbt compile --threads 16: compile all models with 16 parallel threads. Fast feedback."
+        },
+        "explanation": "This CI pipeline runs on every pull request to the main branch. It compiles both the legacy and nextgen dbt projects to catch errors before they're merged. If any model has a bug -- wrong column name, broken reference, syntax error -- the PR is blocked. It's the automated quality gate that prevents broken code from reaching production."
+      },
+      "analogy": {
+        "financeConcept": "Pre-trade compliance: automated checks that block trades violating risk limits, position limits, or regulatory rules",
+        "techConcept": "CI/CD pipeline: automated checks that block code changes violating compilation, tests, or linting rules",
+        "explanation": "Both are automated gatekeepers. A compliance system says 'this trade exceeds your position limit -- blocked.' A CI pipeline says 'this code has a syntax error -- blocked.' Neither requires human intervention for routine checks. Both escalate to humans only when something unusual happens."
+      },
+      "deepDive": "### The CI/CD Pipeline Stages\n\nA full CI/CD pipeline typically has these stages:\n\n1. **Lint** -- Check code style and formatting (like spell-checking a report)\n2. **Compile** -- Verify the code can be built without errors (like checking formulas in a spreadsheet)\n3. **Test** -- Run automated tests to verify correctness (like reconciling totals)\n4. **Deploy** -- Push to production if all checks pass (like executing a trade after compliance clears it)\n\nThe Artemis dbt pipeline runs stages 1-2 (lint + compile). Your DAT Monitor runs stage 3 (tests via `pytest`). A fully mature pipeline runs all four stages automatically.\n\nThe key insight: CI/CD is NOT about deployment speed. It's about **confidence**. You can deploy frequently because automated checks catch mistakes that humans would miss.",
+      "reflection": "The compile workflow uses 'cancel-in-progress: true' to cancel older runs when new code is pushed. Why is this a good pattern? What would happen if you pushed 5 commits in 10 minutes and all 5 CI runs completed?"
+    },
+    {
+      "id": "7.7",
+      "title": "Docker: Shipping Your Code Like a Container Ship",
+      "content": "You've probably heard the phrase 'it works on my machine.' This is the classic software deployment problem: code that runs perfectly on a developer's laptop fails in production because the server has different software versions, different operating systems, or missing dependencies.\n\n**Docker** solves this by packaging your application AND its entire environment into a **container** -- like a shipping container that works on any truck, ship, or train. The container includes the operating system, programming language runtime, all dependencies, and your code. If it works in the container, it works everywhere.\n\nThe Artemis backend uses Docker extensively for deploying both the web API and the data pipeline.",
+      "personalExample": {
+        "repoName": "artemis-backend",
+        "filePath": "Dockerfile",
+        "language": "Docker",
+        "codeSnippet": "### Base image with just python and requirements installed.\n### Repo files aren't included here to improve build cache hit rate.\nFROM python:3.11.5-slim-bullseye AS base\n\nWORKDIR /app\n\nRUN apt-get update && apt-get install --no-install-recommends -y \\\n    build-essential \\\n    libpq-dev \\\n    curl \\\n    git \\\n    && rm -rf /var/lib/apt/lists/*\n\nCOPY requirements.txt /app/requirements.txt\nRUN pip install --no-cache-dir uv==0.2.15 \\\n      && uv pip install --no-cache-dir -r requirements.txt --system \\\n      && uv pip freeze --system",
+        "annotations": {
+          "1": "Comment: base image has python + requirements ONLY. Code added later for better caching.",
+          "3": "FROM python:3.11.5-slim-bullseye: start with a minimal Python 3.11 image. Exact version pinned.",
+          "5": "WORKDIR /app: all subsequent commands run from /app. Like setting your working directory.",
+          "7": "apt-get install: install system dependencies. build-essential for compiling, libpq-dev for PostgreSQL.",
+          "12": "rm -rf /var/lib/apt/lists/*: clean up package cache. Keeps the image small.",
+          "14": "COPY requirements.txt: copy ONLY the requirements file first. If it hasn't changed, Docker reuses the cached layer.",
+          "15": "pip install uv: install the fast package manager, then install all Python dependencies.",
+          "17": "uv pip freeze: print installed packages for debugging. Like an audit trail of what's in the container."
+        },
+        "explanation": "This Dockerfile builds the base image for the Artemis backend. It starts with an exact Python version (3.11.5), installs system dependencies, then installs Python packages. The 'AS base' creates a reusable layer that both the web server and data pipeline build upon. The key insight: requirements.txt is copied BEFORE the rest of the code, so if only code changes (not dependencies), Docker reuses the cached dependency layer -- making builds much faster."
+      },
+      "artemisExample": {
+        "repoName": "artemis-backend",
+        "filePath": "Dockerfile",
+        "language": "Docker",
+        "codeSnippet": "### Heroku webapp.\nFROM base AS backend-web\n\nRUN apt-get update && apt-get install --no-install-recommends -y \\\n    gnupg apt-transport-https gpg-agent ca-certificates \\\n    && rm -rf /var/lib/apt/lists/*\n\nCOPY . .\n\n# Collect static files.\nRUN DJANGO_SETTINGS_MODULE=artemis.settings_prod SECRET_KEY=fake \\\n    DD_API_KEY=fake DD_APP_KEY=fake WEBTOKEN_JWT_SECRET=fake \\\n    TWITTER_BEARER=fake \\\n    python manage.py collectstatic --no-input\n\nENV DD_PROFILING_ENABLED=true DD_DJANGO_INSTRUMENT_DATABASES=false\n\nCMD [\"/app/heroku/web.sh\"]",
+        "annotations": {
+          "1": "### Heroku webapp: this builds the production web server image.",
+          "2": "FROM base AS backend-web: inherits everything from the base image. Don't reinstall Python or dependencies.",
+          "8": "COPY . . : copy ALL project files into the container. This is the actual application code.",
+          "10": "collectstatic: Django command to gather static files (CSS, JS, images) for production serving.",
+          "11": "SECRET_KEY=fake: these are build-time placeholders. Real secrets are injected at runtime via environment variables.",
+          "15": "ENV: Datadog profiling config. Set at build time because it applies to all instances.",
+          "17": "CMD: the command that runs when the container starts. Launches the web server via a shell script."
+        },
+        "explanation": "This is the production web server container. It inherits from the base image (Python + dependencies already installed), copies the application code, collects static files, and sets the startup command. Notice the fake secrets during build -- real secrets are never baked into the image. They're injected at runtime through environment variables, like how a trading desk has different credentials for test and production environments."
+      },
+      "analogy": {
+        "financeConcept": "Standardized shipping containers: same box works on any ship, truck, or train. Contents protected from the environment.",
+        "techConcept": "Docker containers: same image works on any cloud provider, server, or developer laptop. Code isolated from the host.",
+        "explanation": "Before shipping containers, loading cargo was manual, error-prone, and different at every port. Before Docker, deploying software was manual, error-prone, and different on every server. Both containers solve the same problem: standardize the packaging so the contents work anywhere."
+      },
+      "reflection": "The Dockerfile uses SECRET_KEY=fake during the build step. Why can't real secrets be included in the Docker image? Think about who might access the image (Docker Hub, CI servers, other developers) and what they could do with real credentials."
+    },
+    {
+      "id": "7.8",
+      "title": "Technical Debt: The High-Interest Loan in Your Codebase",
+      "content": "Your bible.md says it best: 'Technical debt is a high-interest loan that eventually bankrupts a project.' Let's make this concrete with real examples from your own code.\n\nTechnical debt isn't always bad code -- sometimes it's a deliberate shortcut taken under time pressure, with a plan to fix it later. The problem is when 'later' never comes, and the shortcuts accumulate interest: bugs, slow development, and fragile systems.\n\nLet's look at patterns in your code that demonstrate both technical debt awareness and how to manage it.",
+      "personalExample": {
+        "repoName": "DAT-Monitor",
+        "filePath": "js/config.example.js",
+        "language": "JavaScript",
+        "codeSnippet": "/**\n * API key configuration template.\n * Copy this file to config.js and replace with your actual keys.\n * config.js is gitignored.\n */\nexport const ARTEMIS_API_KEY = 'YOUR_KEY_HERE';\n\n// Optional: Claude API key for AI-powered filing summaries\n// Get your key at https://console.anthropic.com/\nexport const CLAUDE_API_KEY = '';\nexport const CLAUDE_API_ENDPOINT = 'https://api.anthropic.com/v1/messages';",
+        "annotations": {
+          "1": "config.example.js: a TEMPLATE file. The real config.js is gitignored and never committed.",
+          "3": "Copy this file to config.js: instructions for setup. config.js has real keys; this file has placeholders.",
+          "4": "config.js is gitignored: the real keys are never pushed to GitHub. This prevents credential leaks.",
+          "6": "ARTEMIS_API_KEY = 'YOUR_KEY_HERE': placeholder value. Obvious that it needs replacement.",
+          "10": "CLAUDE_API_KEY = '': empty by default. Optional feature that only works when configured.",
+          "11": "API endpoint hardcoded: technically this could change, but it's stable enough to embed."
+        },
+        "explanation": "This config pattern demonstrates security awareness but also illustrates a form of technical debt. The API key lives in a client-side JavaScript file -- meaning anyone who opens the browser DevTools can see it. Your DCF calculator solved this with a serverless proxy. The DAT Monitor uses the simpler config.js approach because it's a personal project, not a public-facing product. Knowing when this tradeoff is acceptable is part of engineering judgment."
+      },
+      "artemisExample": {
+        "repoName": "DAT-Monitor",
+        "filePath": "js/services/api.js",
+        "language": "JavaScript",
+        "codeSnippet": "async function _fetchWithFallback(fetchers, onSuccess) {\n    for (const { fn, label } of fetchers) {\n        try {\n            const result = await fn();\n            if (result !== null) {\n                if (onSuccess) onSuccess(result);\n                return result;\n            }\n        } catch (err) {\n            console.warn(`${label}:`, err.message);\n        }\n    }\n    return null;\n}\n\nexport async function fetchPrice(token) {\n    const cached = getCached(token);\n    if (cached !== null) return cached;\n\n    return _fetchWithFallback([\n        { fn: () => fetchArtemisPrice(token), label: `Artemis API failed for ${token}` },\n        { fn: () => fetchCoinGeckoPrice(token), label: `CoinGecko API failed for ${token}` },\n    ], price => setCache(token, price));\n}",
+        "annotations": {
+          "1": "_fetchWithFallback: a generic function that tries multiple data sources in order. Reusable pattern.",
+          "2": "for...of loop over fetchers: tries each data source sequentially until one succeeds.",
+          "3": "try block: if a fetcher throws, catch it and try the next one. Graceful degradation.",
+          "5": "result !== null: a successful response. Call onSuccess callback and return immediately.",
+          "9": "console.warn: log the failure but don't crash. The next fetcher gets a chance.",
+          "12": "return null: only if ALL fetchers fail. The caller handles the null case.",
+          "16": "fetchPrice: check cache first, then try Artemis, then CoinGecko. Three-layer resilience.",
+          "20": "Fallback chain defined as an array: easy to add or reorder data sources without restructuring code."
+        },
+        "explanation": "This is the API fallback chain pattern from the DAT Monitor CLAUDE.md: 'Artemis -> CoinGecko -> null (never silent failure).' It's a well-designed resilience pattern -- if Artemis is down, CoinGecko takes over. If both fail, null is returned (not undefined, not a crash). Each failure is logged with a descriptive label. This is what 'Fail Loudly, recover gracefully' looks like in practice."
+      },
+      "analogy": {
+        "financeConcept": "Technical debt = deferred maintenance. Like a bridge that 'works fine' but hasn't been inspected in years.",
+        "techConcept": "Client-side API keys = known risk accepted for simplicity. Like an unlocked office door in a secure building.",
+        "explanation": "Both involve conscious tradeoffs between security/quality and speed/simplicity. The key is being aware of the debt and having a plan. Your bible.md's philosophy -- 'every shortcut becomes someone else's burden' -- is the antidote to runaway technical debt. The config.example.js pattern is manageable debt (personal project, gitignored keys). Exposing production API keys in public code would be unmanageable debt."
+      },
+      "reflection": "Your DAT Monitor uses client-side API keys (config.js in the browser), while your DCF calculator uses a serverless proxy. Both are your projects. What factors should determine which approach to use? Consider: is it public-facing? Is the API key free or paid? How sensitive is the data?"
+    }
+  ],
+  "quiz": [
+    {
+      "id": 1,
+      "question": "In the DCF calculator's serverless proxy, why is the API key read from process.env.ARTEMIS_API_KEY instead of hardcoded in the code?",
+      "options": [
+        "It makes the code run faster",
+        "Environment variables keep secrets out of source code; the key is stored in Vercel's secrets, not in the git repository",
+        "process.env is a newer JavaScript feature",
+        "Hardcoded keys would cause TypeScript errors"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Environment variables separate secrets from code. If the API key were hardcoded, anyone with access to the git repository would see it. By using process.env, the key is stored in Vercel's secret management (never committed to git) and injected at runtime. This is a fundamental security practice -- like keeping passwords in a vault, not on sticky notes.",
+      "explanationsPerOption": [
+        "Performance is not the reason. Reading from process.env vs hardcoding has negligible speed difference.",
+        "Correct! Environment variables keep secrets out of version control. The key lives in Vercel's secret store, not in the codebase. If the repo were public, the key would still be safe.",
+        "process.env has been available in Node.js for decades. The choice is about security architecture, not language features.",
+        "TypeScript wouldn't error on a hardcoded string. The decision is about security, not type safety."
+      ],
+      "difficulty": "easy",
+      "source": "personal"
+    },
+    {
+      "id": 2,
+      "question": "What does the InstrumentationMiddleware in the Artemis backend measure?",
+      "codeSnippet": "start = time.time()\nresponse = self.get_response(request)\nend = time.time()\nstatsd.histogram(\"http.latency_ms\", (end - start) * 1000, tags=[...])",
+      "options": [
+        "The size of the response in bytes",
+        "The latency (time taken) of each HTTP request, sent to Datadog for monitoring",
+        "The number of requests per second",
+        "The CPU usage of the server"
+      ],
+      "correctAnswer": 1,
+      "explanation": "The middleware records the time before processing (start), lets the request complete, records the time after (end), then calculates the difference in milliseconds: (end - start) * 1000. This latency metric is sent to Datadog via statsd, tagged with the HTTP method, view name, and status code for filtering and analysis.",
+      "explanationsPerOption": [
+        "Response size would be measured by looking at response content length, not by timing. This middleware measures duration.",
+        "Correct! (end - start) * 1000 gives latency in milliseconds. The tags let you filter by endpoint, method, and status code in Datadog dashboards -- like filtering trade data by asset, venue, and outcome.",
+        "Requests per second would be a counter metric, not a histogram. This measures the duration of individual requests.",
+        "CPU usage would require system-level monitoring tools, not a middleware timer. This specifically measures request latency."
+      ],
+      "difficulty": "easy",
+      "source": "artemis"
+    },
+    {
+      "id": 3,
+      "question": "In the DAT Monitor's _sec_request function, why does it use exponential backoff (time.sleep(2 ** attempt)) instead of a fixed delay?",
+      "options": [
+        "It's a Python requirement for network calls",
+        "Exponential backoff gives an overloaded server progressively more time to recover, preventing a 'thundering herd' of retries",
+        "It makes the code easier to read",
+        "Fixed delays are not supported in Python's time module"
+      ],
+      "correctAnswer": 1,
+      "explanation": "When a server returns 503 (overloaded), retrying immediately or at fixed intervals can make the problem worse -- like all cars trying to merge at the same time. Exponential backoff (1s, 2s, 4s) spreads out retry attempts, giving the server progressively more breathing room. This is a standard pattern in distributed systems.",
+      "explanationsPerOption": [
+        "There's no Python requirement for backoff. You could use any delay strategy -- the choice is about system design.",
+        "Correct! If 1000 clients all retry after exactly 1 second, the server gets hit with 1000 simultaneous retries -- worse than the original load. Exponential backoff (1s, 2s, 4s) spreads retries over time, reducing peak load on the recovering server.",
+        "Exponential backoff is actually slightly more complex than a fixed delay. The benefit is in system behavior, not readability.",
+        "time.sleep() accepts any numeric value. Fixed delays absolutely work in Python -- they're just a worse strategy for overloaded servers."
+      ],
+      "difficulty": "easy",
+      "source": "personal"
+    },
+    {
+      "id": 4,
+      "question": "What does @dataclass(frozen=True) do in the DAT Monitor's Transaction class, and why is it important for financial data?",
+      "options": [
+        "It makes the class faster by freezing it in memory",
+        "It prevents any field from being modified after the object is created, ensuring financial records can't be accidentally altered",
+        "It stores the data in a frozen (compressed) format to save disk space",
+        "It freezes the class definition so no new methods can be added"
+      ],
+      "correctAnswer": 1,
+      "explanation": "frozen=True makes all fields read-only after initialization. Attempting to change a field (e.g., transaction.quantity = 500) raises a FrozenInstanceError. This is critical for financial data because transaction records should be immutable once created -- just like journal entries in accounting can't be edited, only reversed with new entries.",
+      "explanationsPerOption": [
+        "Frozen doesn't affect performance -- it adds a slight overhead for the immutability check. The benefit is data integrity.",
+        "Correct! frozen=True prevents post-creation mutation. If any code tries transaction.quantity = 500, Python raises FrozenInstanceError. This guarantees that financial records (dates, amounts, quantities) can't be accidentally changed by any code path.",
+        "Frozen has nothing to do with data compression. It's about preventing mutation, not reducing storage.",
+        "Frozen applies to instances (data), not the class definition (methods). You can still add methods to the class."
+      ],
+      "difficulty": "medium",
+      "source": "personal"
+    },
+    {
+      "id": 5,
+      "question": "The test_totals_match_sum_of_tokens test checks that data.json totals equal the sum of individual company tokens. What financial concept does this directly implement?",
+      "codeSnippet": "expected = sum(c.get(\"tokens\", 0) for c in company_list)\nactual = data[\"totals\"].get(token_group, 0)\nassert actual == expected",
+      "options": [
+        "Net present value calculation",
+        "Balance sheet reconciliation -- verifying that stated totals match the sum of their parts",
+        "Moving average calculation",
+        "Monte Carlo simulation"
+      ],
+      "correctAnswer": 1,
+      "explanation": "This test is literally reconciliation: it sums all individual company token counts and compares the result to the stated total. If they don't match, something is wrong -- either a company was updated without adjusting the total, or the total was manually edited incorrectly. This is the same check an auditor performs: do the subtotals add up to the grand total?",
+      "explanationsPerOption": [
+        "NPV involves discounting cash flows. This test is about verifying that totals match sums -- pure reconciliation.",
+        "Correct! This is textbook reconciliation. The 'actual' total should exactly equal the 'expected' sum of parts. Any mismatch indicates a data integrity issue -- exactly what balance sheet reconciliation catches in accounting.",
+        "Moving averages smooth time series data. This test verifies a point-in-time sum, not a time series calculation.",
+        "Monte Carlo involves random sampling. This is a deterministic check: does A equal B?"
+      ],
+      "difficulty": "medium",
+      "source": "personal"
+    },
+    {
+      "id": 6,
+      "question": "The Artemis backend middleware stack has 15 layers. Why does InstrumentationMiddleware go FIRST and LoggingMiddleware go LAST?",
+      "options": [
+        "Alphabetical order",
+        "InstrumentationMiddleware needs to measure TOTAL latency (including all other middleware), and LoggingMiddleware needs the FINAL response to log complete details",
+        "They could be in any order without affecting behavior",
+        "First and last positions are reserved for custom middleware by Django convention"
+      ],
+      "correctAnswer": 1,
+      "explanation": "InstrumentationMiddleware wraps everything -- it starts the timer before any other middleware runs and stops it after they all complete. This gives the true end-to-end latency. LoggingMiddleware goes last because it needs the final response (including all headers and status codes set by other middleware) to produce complete log entries. Order in middleware is intentional, not arbitrary.",
+      "explanationsPerOption": [
+        "Middleware order has nothing to do with alphabetical sorting. It's determined by functional dependencies.",
+        "Correct! Instrumentation goes first to capture the full processing time. If it were in the middle, it would miss the latency of middleware above it. Logging goes last to capture the final state of the response after all middleware has processed it.",
+        "Order absolutely matters. If Instrumentation were in the middle, it would undercount latency. If Logging were first, it would log before authentication runs.",
+        "Django has no convention about first/last positions. The order is determined by the application's functional requirements."
+      ],
+      "difficulty": "medium",
+      "source": "artemis"
+    },
+    {
+      "id": 7,
+      "question": "In the Dockerfile, why is requirements.txt copied BEFORE the rest of the code (COPY requirements.txt vs COPY . .)?",
+      "options": [
+        "requirements.txt must be in the container before any Python code",
+        "Docker layer caching: if requirements.txt hasn't changed, Docker reuses the cached dependency installation layer, making builds much faster",
+        "It's a convention with no performance impact",
+        "requirements.txt is larger than the rest of the code"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Docker builds images in layers, and each layer is cached. By copying requirements.txt and installing dependencies first, that layer is cached. On subsequent builds where only code changes (but not dependencies), Docker skips the slow dependency installation step entirely and reuses the cached layer. This can reduce build times from minutes to seconds.",
+      "explanationsPerOption": [
+        "Python code doesn't need requirements.txt to be present -- it needs the installed packages. The order is about build optimization.",
+        "Correct! Docker caches each build step. If requirements.txt hasn't changed, the 'pip install' layer is reused from cache. Only the 'COPY . .' layer and beyond need to rebuild. This is like caching the foundation of a building -- you don't re-pour concrete when you repaint the walls.",
+        "The performance impact is significant: rebuilding dependencies takes minutes; reusing the cache takes seconds.",
+        "requirements.txt is typically a tiny file. The rest of the codebase is much larger. The optimization is about installation time, not file size."
+      ],
+      "difficulty": "medium",
+      "source": "artemis"
+    },
+    {
+      "id": 8,
+      "question": "The Artemis backend Dockerfile uses SECRET_KEY=fake during the build step. Why not use the real secret key?",
+      "codeSnippet": "RUN DJANGO_SETTINGS_MODULE=artemis.settings_prod SECRET_KEY=fake \\\n    DD_API_KEY=fake DD_APP_KEY=fake WEBTOKEN_JWT_SECRET=fake \\\n    python manage.py collectstatic --no-input",
+      "options": [
+        "The real key is too long to fit in a Dockerfile",
+        "Build-time secrets get permanently baked into the Docker image, which could be accessed by anyone with image access; real secrets are injected at runtime via environment variables",
+        "Django doesn't need a real secret key to collect static files",
+        "The fake key is actually the real key with an alias"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Docker images are distributable artifacts -- they're stored in registries, shared across teams, and deployed to multiple environments. If real secrets were embedded during build, anyone who pulls the image could extract them. Instead, fake values are used at build time (only needed to satisfy Django's settings validation), and real secrets are injected at runtime through environment variables. This is a critical security practice.",
+      "explanationsPerOption": [
+        "Key length has nothing to do with it. Environment variables can hold any length string.",
+        "Correct! Docker layers are permanent. RUN commands that include secrets would embed those secrets in the image layer -- visible to anyone who inspects the image. Runtime environment variables exist only in memory and are never stored in the image. This is the same principle as never printing passwords in log files.",
+        "While Django technically doesn't validate the key during collectstatic, the security concern is about the image artifact, not Django's behavior.",
+        "The fake key is literally the string 'fake.' It's a placeholder to satisfy Django's settings module requirement during the build step."
+      ],
+      "difficulty": "hard",
+      "source": "artemis"
+    },
+    {
+      "id": 9,
+      "question": "The DAT Monitor's _fetchWithFallback function tries Artemis first, then CoinGecko, and returns null if both fail. Why does it return null instead of throwing an error?",
+      "codeSnippet": "return _fetchWithFallback([\n    { fn: () => fetchArtemisPrice(token), label: `Artemis API failed` },\n    { fn: () => fetchCoinGeckoPrice(token), label: `CoinGecko API failed` },\n], price => setCache(token, price));",
+      "options": [
+        "JavaScript doesn't support throwing errors in async functions",
+        "Null signals 'data unavailable' to the caller, allowing the dashboard to display partial data with missing prices rather than crashing entirely",
+        "The function forgot to throw an error -- this is a bug",
+        "Returning null is faster than throwing an error"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Price data being temporarily unavailable is a known possibility -- APIs go down, rate limits are hit. Returning null (instead of crashing) allows the dashboard to show 'N/A' for prices while still displaying all other data (company names, token holdings, etc.). Each individual failure IS logged (console.warn), so the team can investigate. This is 'fail loudly but recover gracefully.'",
+      "explanationsPerOption": [
+        "JavaScript fully supports throwing errors in async functions. The choice to return null is deliberate design, not a limitation.",
+        "Correct! A crashed dashboard shows nothing. A dashboard with some N/A prices still shows most of the data. The fallback chain logs each failure (console.warn) so issues are visible, but the user experience degrades gracefully instead of catastrophically.",
+        "This is not a bug -- it's documented behavior. The CLAUDE.md explicitly says 'API fallback chain: Artemis -> CoinGecko -> null (never silent failure).' The null return is intentional.",
+        "Performance is not the consideration. The choice is about user experience: partial data is better than a crash."
+      ],
+      "difficulty": "hard",
+      "source": "personal"
+    },
+    {
+      "id": 10,
+      "question": "The Artemis backend auth system has multiple tiers: WHITELISTED, SUBSCRIPTION_STRIPE, ANONYMOUS_SHEETS, ANONYMOUS_WEBTOKEN, STYTCH_USER, and ANONYMOUS. Why have multiple tiers instead of just 'authenticated' or 'not authenticated'?",
+      "options": [
+        "It's over-engineered -- two tiers would be simpler and just as effective",
+        "Different tiers enable different access levels, rate limits, and feature availability -- like Bloomberg Basic vs Professional vs Enterprise subscriptions",
+        "The tiers are just for logging and don't affect actual access",
+        "Each tier maps to a different database table"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Multi-tier auth enables granular access control. WHITELISTED employees get full access. SUBSCRIPTION_STRIPE users get premium features. ANONYMOUS_SHEETS users get a limited number of free calls per month. ANONYMOUS users get basic access. Each tier can have different rate limits, data access levels, and feature flags -- just like Bloomberg's tiered subscriptions where higher tiers unlock more terminals, data, and features.",
+      "explanationsPerOption": [
+        "Two tiers wouldn't handle the real-world complexity: free users, paid users, plugin users, and employees all need different permissions. Simplifying would either over-restrict or over-permit.",
+        "Correct! The authenticate() function returns the tier as a string, and downstream code uses it for authorization decisions: rate limiting, data access, feature gating. ANONYMOUS_SHEETS users get a monthly call limit (PLUGIN_MONTHLY_CALL_LIMIT). WHITELISTED employees bypass all limits. Each tier has a purpose.",
+        "The tiers absolutely affect access. ANONYMOUS_SHEETS users get rate-limited and see a 'please upgrade' message when they hit their limit.",
+        "The tiers don't map to database tables. They're returned as strings and used for conditional logic in views and rate limiters."
+      ],
+      "difficulty": "hard",
+      "source": "artemis"
+    }
+  ]
+}

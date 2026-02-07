@@ -1,0 +1,420 @@
+{
+  "id": 1,
+  "title": "How Computers Actually Think",
+  "subtitle": "Variables, functions, data types, control flow, and loops — through your own finance code",
+  "estimatedTime": "45 min",
+  "sections": [
+    {
+      "id": "1.1",
+      "title": "Your Spreadsheet Already Thinks Like a Computer",
+      "content": "Every program you've ever written — from the DCF calculator to the DAT Monitor — is built from the same tiny building blocks. If you can use a spreadsheet, you already understand the core idea.\n\nA **variable** is just a named box that holds a value. In Excel, cell `B2` might hold a stock price. In code, a variable like `ticker` holds a stock ticker string. The only difference? In code, you give the box a **meaningful name** instead of a cell address.\n\nWhen you wrote your DCF calculator, the very first thing you did — before any formulas, before any UI — was create variables to hold the state of your app. Let's look at what you actually wrote.",
+      "personalExample": {
+        "repoName": "artemis-dcf-calculator",
+        "filePath": "src/App.tsx",
+        "language": "TypeScript",
+        "codeSnippet": "// Core state\nconst [ticker, setTicker] = useState<string | null>('PYPL');\nconst [darkMode, setDarkMode] = useState(false);\nconst [scenario, setScenario] = useState<ScenarioType>('base');\nconst [baseInputs, setBaseInputs] = useState<DCFInputs>(DEFAULT_INPUTS);\nconst [activeTab, setActiveTab] = useState<TabKey>('projections');",
+        "annotations": {
+          "1": "This comment is documentation — it tells future-you what this group of code does",
+          "2": "ticker holds a text string (the stock symbol). It starts as 'PYPL' (PayPal). The <string | null> means it can also be empty.",
+          "3": "darkMode holds a boolean — true or false. Simple on/off switch.",
+          "4": "scenario holds one of three specific values: 'base', 'worst', or 'best'. TypeScript enforces this.",
+          "5": "baseInputs holds a complex object — all 8 DCF inputs grouped together. Like an entire row in a spreadsheet.",
+          "6": "activeTab tracks which tab the user is viewing. It can only be 'projections', 'historical', or 'sensitivity'."
+        },
+        "explanation": "You wrote this! Each useState creates a variable AND a function to update it. ticker holds text, darkMode holds true/false, scenario holds a category. Notice how every variable has a clear, descriptive name — this is one of the most important skills in programming."
+      },
+      "analogy": {
+        "financeConcept": "Excel cell B2 = 'PYPL'",
+        "techConcept": "const [ticker, setTicker] = useState('PYPL')",
+        "explanation": "Both store a value in a named location. The difference: Excel uses cell addresses (B2), code uses descriptive names (ticker). In code, you also get a 'setter' function (setTicker) — think of it like a macro that updates the cell AND refreshes all dependent formulas automatically."
+      },
+      "deepDive": "### Why useState and not just `let ticker = 'PYPL'`?\n\nIn React, regular variables don't trigger re-renders. If you wrote `let ticker = 'PYPL'` and then changed it, the screen wouldn't update. `useState` is React's way of saying: \"this variable is special — when it changes, redraw the UI.\"\n\nThink of it like the difference between typing a value into a cell (nothing else changes) versus linking cells with formulas (changing one cascades through everything). `useState` makes your variables *reactive* — like linked Excel cells.",
+      "reflection": "Look at the five useState lines above. Can you identify what type of data each variable holds (text, true/false, number, category, complex object)? Why do you think having separate variables for each piece of state is better than one giant variable?"
+    },
+    {
+      "id": "1.2",
+      "title": "Types: Why Computers Are Picky About Data",
+      "content": "In a Bloomberg terminal, every field has a specific type: price is always a number, ticker is always text, isActive is always yes/no. You'd never type \"hello\" into a price field — the terminal would reject it.\n\nProgramming languages work the same way. **Types** are the rules about what kind of data a variable can hold. TypeScript (which you've been writing) is especially strict about this — and that's a *good* thing. It catches mistakes before they become bugs.\n\nThe basic types you'll encounter everywhere:\n- **string** — Text: `'PYPL'`, `'base'`, `'hello world'`\n- **number** — Any number: `97000`, `0.60`, `-3.14`\n- **boolean** — True or false: `true`, `false`\n- **object** — A group of named values (like a row in a spreadsheet)\n- **array** — An ordered list of values (like a column in a spreadsheet)",
+      "personalExample": {
+        "repoName": "artemis-mstr-calculator",
+        "filePath": "src/App.tsx",
+        "language": "TypeScript",
+        "codeSnippet": "interface DebtItem {\n  name: string;\n  notional: number;\n}\n\ninterface PrefItem {\n  ticker: string;\n  notional: number;\n  price?: number;\n  change?: number;\n}\n\nconst INITIAL_DEBT: DebtItem[] = [\n  { name: 'Convert 2028', notional: 1010 },\n  { name: 'Convert 2030 B', notional: 2000 },\n  { name: 'Convert 2029', notional: 3000 },\n  { name: 'Convert 2030 A', notional: 800 },\n  { name: 'Convert 2031', notional: 604 },\n  { name: 'Convert 2032', notional: 800 },\n];",
+        "annotations": {
+          "1": "interface is a blueprint — it defines the 'shape' of data, like column headers in a spreadsheet",
+          "2": "name must be text (string). You can't accidentally put a number here.",
+          "3": "notional must be a number. TypeScript will error if you write notional: 'one thousand'.",
+          "6": "ticker is the stock symbol — always text.",
+          "8": "The ? means 'optional' — price might not be available yet. Like a Bloomberg field that says N/A.",
+          "12": "DebtItem[] means 'an array (list) of DebtItem objects'. The [] suffix means 'a list of these'.",
+          "13": "Each item in the array matches the DebtItem blueprint exactly: name (text) + notional (number)."
+        },
+        "explanation": "You defined these interfaces in your MSTR calculator! An interface is like defining column headers for a spreadsheet — it says 'every debt item must have a name (text) and notional amount (number)'. The ? on price means it's optional, like a field that might be N/A."
+      },
+      "artemisExample": {
+        "repoName": "artemis-dbt",
+        "filePath": "models/__global__schema.yml",
+        "language": "SQL",
+        "codeSnippet": "column_definitions:\n  fee_allocation_metrics:\n    - name: fees\n      description: \"The total fees generated by a protocol\"\n    - name: revenue\n      description: \"The top-line revenue generated by a protocol\"\n      tags: [artemis_gaap]\n    - name: earnings\n      description: \"The total earnings generated to tokenholders\"\n      tags: [artemis_gaap]\n    - name: token_incentives\n      description: \"The total token incentives paid by a protocol\"",
+        "annotations": {
+          "1": "column_definitions is like a data dictionary — it defines every column and what it means",
+          "3": "Each column has a name and description, just like TypeScript interfaces define field names and types",
+          "6": "Tags like [artemis_gaap] are metadata — they categorize columns, similar to TypeScript's union types"
+        },
+        "explanation": "At Artemis, the dbt project uses schema YAML files to define the 'shape' of data — just like your TypeScript interfaces define the shape of objects. Both serve the same purpose: documenting what data looks like so everyone on the team agrees."
+      },
+      "analogy": {
+        "financeConcept": "Bloomberg field types (price=number, ticker=text, isActive=boolean)",
+        "techConcept": "TypeScript types (number, string, boolean, interface)",
+        "explanation": "Both enforce data correctness. Bloomberg won't let you type 'hello' into a price field. TypeScript won't let you assign a string to a number variable. This catches errors early — before they reach production and cause wrong numbers in dashboards."
+      },
+      "reflection": "Look at the DebtItem and PrefItem interfaces. PrefItem has two optional fields (price?, change?). Why might these be optional when name and notional are required? Think about when data arrives from an API versus when it's hardcoded."
+    },
+    {
+      "id": "1.3",
+      "title": "Functions: Your Financial Formulas, But Reusable",
+      "content": "In Excel, you might write a DCF formula in one cell. But what if you need to run that formula 50 times with different inputs? You'd copy-paste 50 times, and if you find a bug, you'd fix it in 50 places.\n\nA **function** solves this. It's a named, reusable block of code that takes **inputs** (parameters), does some work, and produces an **output** (return value). Write it once, call it a thousand times.\n\nYou already know this intuitively — your DCF calculator has a single `calculateDCF` function that runs the same formula for any company, any scenario, any set of assumptions. Change PayPal to Apple? Same function. Change growth rate from 10% to 15%? Same function.",
+      "personalExample": {
+        "repoName": "artemis-dcf-calculator",
+        "filePath": "src/lib/dcf.ts",
+        "language": "TypeScript",
+        "codeSnippet": "export function calculateDCF(inputs: DCFInputs): DCFResult {\n  const {\n    revenueGrowthPhase1,\n    revenueGrowthPhase2,\n    fcfMargin,\n    discountRate,\n    terminalGrowthRate,\n    netDebt,\n    sharesOutstanding,\n    baseRevenue,\n  } = inputs;\n\n  const projections: ProjectionYear[] = [];\n  let revenue = baseRevenue;\n  let sumPvFCF = 0;\n\n  // ... projection loop (we'll see this in Section 1.5) ...\n\n  // Terminal value (Gordon Growth Model)\n  const lastFCF = projections[TOTAL_PROJECTION_YEARS - 1].fcf;\n  const terminalValue = (lastFCF * (1 + terminalGrowthRate)) / (discountRate - terminalGrowthRate);\n  const pvTerminalValue = terminalValue / Math.pow(1 + discountRate, TOTAL_PROJECTION_YEARS);\n\n  // Enterprise to Equity to Per Share\n  const enterpriseValue = sumPvFCF + pvTerminalValue;\n  const equityValue = enterpriseValue - netDebt;\n  const intrinsicValuePerShare = sharesOutstanding > 0 ? equityValue / sharesOutstanding : 0;\n\n  return {\n    projections,\n    sumPvFCF,\n    terminalValue,\n    pvTerminalValue,\n    enterpriseValue,\n    equityValue,\n    intrinsicValuePerShare,\n  };\n}",
+        "annotations": {
+          "1": "Function signature: takes DCFInputs (8 financial assumptions), returns DCFResult (7 outputs). This IS the DCF model.",
+          "2": "Destructuring — unpacking the inputs object into individual variables. Like splitting a row into separate cells.",
+          "13": "projections is an empty array that will fill up as the loop runs — like building a table row by row.",
+          "14": "let (not const) because revenue changes each year. const = fixed, let = can change.",
+          "20": "Gordon Growth Model terminal value — the same formula you'd use in Excel, just in code.",
+          "24": "The waterfall: EV = PV of FCFs + PV of terminal value",
+          "25": "Equity = EV minus net debt (standard valuation step)",
+          "26": "Ternary operator: if shares > 0, divide; otherwise return 0 (prevents division by zero)",
+          "28": "return sends all 7 results back to whoever called the function"
+        },
+        "explanation": "This is the heart of your DCF calculator. One function, 8 inputs, 7 outputs. You can call calculateDCF({ ...base case }) and calculateDCF({ ...worst case }) and get completely different valuations — same formula, different inputs. That's the power of functions."
+      },
+      "analogy": {
+        "financeConcept": "A DCF formula in Excel that you copy to 50 cells",
+        "techConcept": "A function you call with different parameters: calculateDCF(baseCase), calculateDCF(worstCase)",
+        "explanation": "Both produce outputs from inputs. The difference: Excel formulas are tied to specific cells. Functions are portable — call them from anywhere, with any inputs. Fix a bug once, it's fixed everywhere."
+      },
+      "deepDive": "### Anatomy of a Function\n\nEvery function has four parts:\n1. **Name** — `calculateDCF` (describes what it does)\n2. **Parameters** — `inputs: DCFInputs` (what it needs to work)\n3. **Body** — The logic between `{` and `}` (the actual work)\n4. **Return value** — `DCFResult` (what it sends back)\n\nThe `export` keyword means other files can use this function. Without it, the function would be private to this file — like a helper formula on a hidden sheet.",
+      "reflection": "The calculateDCF function takes one object (DCFInputs) with 8 fields instead of 8 separate parameters. Why do you think grouping inputs into an object is better than calculateDCF(growth, margin, wacc, terminal, debt, shares, revenue)?"
+    },
+    {
+      "id": "1.4",
+      "title": "Control Flow: The If-Then Logic of Decision Making",
+      "content": "Every investment decision follows a decision tree: *if* PE is below 15 *and* growth exceeds 10%, *then* it's a buy candidate. *Otherwise*, pass.\n\nCode works exactly the same way. **Control flow** statements (`if`, `else if`, `else`, `switch`) let your program make decisions based on conditions. Your code is full of these — every time your app behaves differently based on data, there's a control flow statement behind it.",
+      "personalExample": {
+        "repoName": "DAT-Monitor",
+        "filePath": "scraper/parser.py",
+        "language": "Python",
+        "codeSnippet": "def classify(text: str) -> ParseResult:\n    \"\"\"Classify scraped text as SHARE_BUYBACK, TOKEN_HOLDING, or UNKNOWN.\n\n    Uses keyword scoring: the category with more keyword matches wins.\n    Ties (including 0-0) return UNKNOWN — we fail loudly rather than guess.\n    \"\"\"\n    share_count, share_matched = _score_keywords(text, SHARE_KEYWORDS)\n    token_count, token_matched = _score_keywords(text, TOKEN_KEYWORDS)\n\n    quantity = _extract_quantity(text)\n    all_matched = share_matched + token_matched\n\n    if share_count > token_count:\n        classification = HoldingClassification.SHARE_BUYBACK\n    elif token_count > share_count:\n        classification = HoldingClassification.TOKEN_HOLDING\n    else:\n        # Tie (including 0-0): fail loudly per bible.md\n        classification = HoldingClassification.UNKNOWN\n\n    return ParseResult(\n        classification=classification,\n        quantity=quantity,\n        raw_text=text,\n        confidence_keywords=all_matched,\n    )",
+        "annotations": {
+          "1": "Function signature in Python: takes text (string), returns ParseResult. The -> arrow means 'returns'.",
+          "2": "Docstring — Python's way of documenting what a function does. Triple quotes allow multi-line.",
+          "7": "Call a helper function to count share-related keywords in the text",
+          "8": "Call the same helper with token-related keywords — reusing the function!",
+          "13": "First branch: if more share keywords than token keywords, it's a share buyback",
+          "15": "elif = 'else if'. Second branch: if more token keywords, it's a token holding",
+          "17": "else = the fallback. If neither wins (tie or 0-0), mark as unknown",
+          "18": "A comment explaining WHY this is UNKNOWN, not SHARE_BUYBACK or TOKEN_HOLDING"
+        },
+        "explanation": "You wrote this to classify SEC filings! The if/elif/else chain is a decision tree in code: compare keyword scores, pick the winner, fall back to UNKNOWN on ties. This is exactly how you'd think through the logic on paper — just translated into Python."
+      },
+      "artemisExample": {
+        "repoName": "DAT-Monitor",
+        "filePath": "js/app.js",
+        "language": "JavaScript",
+        "codeSnippet": "switch (view.id) {\n    case 'dashboard':\n        content += renderDashboard();\n        break;\n    case 'holdings':\n        content += renderHoldings();\n        break;\n    case 'filings':\n        content += renderFilingFeed();\n        break;\n    case 'company':\n        content += renderCompanyPage(view.ticker);\n        break;\n    default:\n        content += renderDashboard();\n}",
+        "annotations": {
+          "1": "switch checks one variable against multiple possible values — cleaner than a chain of if/else",
+          "2": "case 'dashboard': runs when view.id equals 'dashboard'",
+          "4": "break exits the switch. Without it, execution would 'fall through' to the next case.",
+          "11": "This case passes view.ticker as a parameter — the company page needs to know WHICH company",
+          "14": "default is the fallback — like 'else' in an if chain. If no case matches, show the dashboard."
+        },
+        "explanation": "Also your code! This switch statement is the router for DAT Monitor — it decides which page to show based on the URL hash. switch is just a cleaner way to write if/else when you're comparing one variable against many possible values."
+      },
+      "analogy": {
+        "financeConcept": "Investment decision tree: if PE < 15 AND growth > 10%, BUY; else, PASS",
+        "techConcept": "if (shareCount > tokenCount) then SHARE_BUYBACK; elif then TOKEN_HOLDING; else UNKNOWN",
+        "explanation": "Both follow the same pattern: evaluate conditions, take different actions based on results. The DAT Monitor classifier is literally an investment-style decision tree — score the evidence, pick the strongest signal, and if there's no clear winner, don't guess."
+      },
+      "reflection": "In the DAT Monitor parser, ties result in UNKNOWN rather than guessing. In the DAT Monitor router, the default case shows the dashboard. These are two different strategies for handling uncertainty. When would you want 'fail loudly' (UNKNOWN) vs. 'safe fallback' (default to dashboard)?"
+    },
+    {
+      "id": "1.5",
+      "title": "Loops: Processing Every Row in Your Portfolio",
+      "content": "Imagine calculating the total value of a 200-position portfolio by hand. You'd scan each position, multiply shares by price, and add it to a running total. That's a **loop** — repeating the same operation for each item in a collection.\n\nLoops are one of the most powerful concepts in programming. They let you process thousands of data points with a few lines of code. You've used them extensively — every time your code iterates over years in a DCF projection, partnerships in a map, or keywords in a classifier, it's using a loop.",
+      "personalExample": {
+        "repoName": "artemis-dcf-calculator",
+        "filePath": "src/lib/dcf.ts",
+        "language": "TypeScript",
+        "codeSnippet": "const projections: ProjectionYear[] = [];\nlet revenue = baseRevenue;\nlet sumPvFCF = 0;\n\nfor (let year = 1; year <= TOTAL_PROJECTION_YEARS; year++) {\n  const growthRate = getGrowthRate(year, revenueGrowthPhase1, revenueGrowthPhase2);\n  revenue = revenue * (1 + growthRate);\n\n  const fcf = revenue * fcfMargin;\n  const discountFactor = 1 / Math.pow(1 + discountRate, year);\n  const pvFCF = fcf * discountFactor;\n\n  sumPvFCF += pvFCF;\n\n  projections.push({\n    year,\n    revenue,\n    growthRate,\n    fcf,\n    discountFactor,\n    pvFCF,\n  });\n}",
+        "annotations": {
+          "1": "Empty array — will be filled row by row as the loop runs. Like starting with blank rows in a spreadsheet.",
+          "2": "Starting revenue — the seed value. Each loop iteration grows it.",
+          "3": "Running total of present-value free cash flows. Accumulates each iteration.",
+          "5": "for loop: start at year 1, keep going while year <= 10, increment year by 1 each time",
+          "6": "Call a function to get the growth rate for this specific year (Phase 1 vs Phase 2)",
+          "7": "Compound growth: multiply last year's revenue by (1 + growth rate). This IS the DCF projection.",
+          "9": "Calculate free cash flow: revenue times FCF margin",
+          "10": "Discount factor: 1/(1+WACC)^year — the time value of money",
+          "13": "+= means 'add to the running total'. Like a SUM() that updates as each row fills.",
+          "15": ".push() adds a new object to the array — like appending a new row to a table"
+        },
+        "explanation": "This is the engine of your DCF calculator! The for loop runs 10 times (once per projection year), building up the projections array row by row. Each iteration: grow revenue, calculate FCF, discount it, add to the running total, save the row. It's exactly what you'd do in Excel row by row, but automated."
+      },
+      "artemisExample": {
+        "repoName": "artemis-dbt",
+        "filePath": "macros/upack/unpack_json_array.sql",
+        "language": "jinja2",
+        "codeSnippet": "{% for column_name in column_names %}\n    {% if column_name == \"from\" or column_name == \"to\" %}\n        raw_txn_json.value:\"{{ column_name }}\"::string\n        as {{ column_name }}_unpacked\n    {% else %}\n        raw_txn_json.value:\"{{ column_name }}\"::string as {{ column_name }}\n    {% endif %}\n\n    {% if not loop.last %},{% endif %}\n{% endfor %}",
+        "annotations": {
+          "1": "for loop in Jinja2 — iterates over column names discovered from the JSON data",
+          "2": "Nested if: special handling for 'from' and 'to' because they're SQL reserved words",
+          "9": "loop.last is a Jinja2 built-in — true on the final iteration. Used to avoid trailing commas."
+        },
+        "explanation": "At Artemis, the dbt project uses Jinja2 for loops to dynamically generate SQL. This macro iterates over JSON column names to build SELECT statements automatically. Instead of writing 50 column definitions by hand, the loop generates them. Same concept as your DCF loop, but generating SQL text instead of numbers."
+      },
+      "analogy": {
+        "financeConcept": "Scanning 200 portfolio positions: for each position, multiply shares by price, add to total",
+        "techConcept": "for (let year = 1; year <= 10; year++) { revenue *= (1 + growthRate); total += pvFCF; }",
+        "explanation": "Both repeat the same operation across a collection. The DCF loop is literally the financial modeling process automated: project year 1, project year 2, ... project year 10. Each iteration builds on the last, just like compound growth in a spreadsheet."
+      },
+      "deepDive": "### Three Ways to Loop\n\n1. **for loop** — When you know exactly how many times: `for (let i = 0; i < 10; i++)`\n2. **Array methods** — When processing each item in a list: `data.map(item => transform(item))`\n3. **for...of loop** — When you want each item directly: `for (const item of items) { ... }`\n\nYour partnership map uses array methods extensively:\n```\nconst filteredPartnerships = partnerships.filter(p => selectedToken === 'All' || p.token === selectedToken);\n```\nThis `.filter()` is a loop in disguise — it checks every partnership and keeps only the ones matching the selected token.",
+      "reflection": "The DCF loop uses a for loop with a counter (year = 1 to 10). The partnership map uses .filter() with a condition. When would you use a counted for loop versus .filter()? Think about whether you're building something new row-by-row or selecting from existing data."
+    },
+    {
+      "id": "1.6",
+      "title": "Putting It All Together: How Your Calculator Actually Works",
+      "content": "Now let's trace through the entire `calculateDCF` function like a debugger. We'll follow the code step by step and see how variables, types, functions, control flow, and loops all compose into a working DCF model.\n\n### The Full Flow\n\n1. **Variables** are created: `revenue = baseRevenue`, `sumPvFCF = 0`, `projections = []`\n2. **The loop** runs 10 times (years 1-10)\n3. **Inside each iteration:**\n   - A **function call** (`getGrowthRate`) uses **control flow** (if year <= 5, use phase 1 rate; otherwise interpolate)\n   - **Variables update**: revenue compounds, FCF is calculated, discount factor applies\n   - A new **object** (matching the `ProjectionYear` **type**) is pushed to the projections array\n4. **After the loop**: terminal value is calculated using the Gordon Growth Model\n5. **The waterfall**: EV = sum of PV FCFs + PV terminal value, then subtract net debt, then divide by shares\n6. **Return**: all 7 results packed into a `DCFResult` **object**\n\nEvery concept from this module appears in this one function. Variables hold state. Types enforce correctness. The function encapsulates the logic. Control flow handles the two-phase growth. The loop iterates through projection years. And the return value sends everything back.",
+      "personalExample": {
+        "repoName": "artemis-dcf-calculator",
+        "filePath": "src/lib/dcf.ts",
+        "language": "TypeScript",
+        "codeSnippet": "function getGrowthRate(year: number, phase1Rate: number, phase2Rate: number): number {\n  if (year <= PHASE1_YEARS) {\n    return phase1Rate;\n  }\n  // Linear fade from phase1 to phase2 over years 6-10\n  const fadeProgress = (year - PHASE1_YEARS) / (TOTAL_PROJECTION_YEARS - PHASE1_YEARS);\n  return phase1Rate + (phase2Rate - phase1Rate) * fadeProgress;\n}",
+        "annotations": {
+          "1": "A helper function: takes a year number and two growth rates, returns a single blended rate",
+          "2": "Control flow: if we're in years 1-5, just use the Phase 1 rate directly",
+          "3": "Early return — exits the function immediately. No need for an else branch.",
+          "5": "Comment explaining the business logic. Years 6-10 linearly transition from Phase 1 to Phase 2.",
+          "6": "fadeProgress is 0.0 at year 6, 0.2 at year 7, ... 1.0 at year 10",
+          "7": "Linear interpolation formula: start + (end - start) x progress. Classic math, same in Excel."
+        },
+        "explanation": "This helper function combines EVERY concept from this module: it takes typed parameters (number), uses control flow (if/return), performs math with variables, and is called inside the for loop. It's a small, focused function that does ONE thing well — calculate the blended growth rate for a given year."
+      },
+      "analogy": {
+        "financeConcept": "Reading a full DCF model in Excel: trace from assumptions to projections to terminal value to equity value",
+        "techConcept": "Tracing calculateDCF(): inputs, loop, terminal value, return DCFResult",
+        "explanation": "Both require 'reading the flow' — understanding how data enters, transforms through stages, and produces a final output. The skill of tracing code execution is identical to the skill of tracing a financial model's logic."
+      },
+      "deepDive": "### How getGrowthRate Composes with calculateDCF\n\nNotice how `getGrowthRate` is a separate function called *inside* the for loop:\n\n```\nfor (let year = 1; year <= TOTAL_PROJECTION_YEARS; year++) {\n  const growthRate = getGrowthRate(year, revenueGrowthPhase1, revenueGrowthPhase2);\n  revenue = revenue * (1 + growthRate);\n  ...\n}\n```\n\nThis is **composition** — building complex behavior from simple pieces. `calculateDCF` doesn't need to know *how* growth rates blend between phases. It just calls `getGrowthRate` and uses the result. Each function has a single responsibility.\n\nThis is like an investment analyst calling the macro team for a GDP forecast. The analyst doesn't need to build the macro model — they just use the output.",
+      "reflection": "How would you explain the DCF calculator's code flow to a non-technical coworker? Try writing 3-4 sentences that describe what happens from the moment someone enters assumptions to when they see an intrinsic value — without using any code terms."
+    }
+  ],
+  "quiz": [
+    {
+      "id": 1,
+      "question": "In your DCF calculator, what does useState<string | null>('PYPL') create?",
+      "options": [
+        "A variable called 'PYPL' that holds the string 'useState'",
+        "A reactive variable initialized to 'PYPL' that can hold text or be empty (null)",
+        "A function that changes the page title to 'PYPL'",
+        "A constant that can never be changed after creation"
+      ],
+      "correctAnswer": 1,
+      "explanation": "useState creates a reactive state variable. The <string | null> type annotation means it holds either a text string or null. 'PYPL' is the initial value. When this variable changes (via setTicker), React re-renders the UI.",
+      "explanationsPerOption": [
+        "The variable name is 'ticker' (from destructuring), not 'PYPL'. 'PYPL' is the initial value, not the name.",
+        "Correct! useState creates a reactive variable. <string | null> means it can be text or empty. 'PYPL' is the starting value.",
+        "useState creates a state variable, not a function that changes the page title. The page title is separate.",
+        "useState creates a variable that CAN change — that's the whole point. const in the destructuring refers to the reference, not the value."
+      ],
+      "difficulty": "easy",
+      "source": "personal"
+    },
+    {
+      "id": 2,
+      "question": "What does the ? mean in price?: number inside the PrefItem interface?",
+      "options": [
+        "The price is uncertain and might be wrong",
+        "The field is optional — an object might or might not have it",
+        "The price is a question that needs to be answered",
+        "The number could be negative"
+      ],
+      "correctAnswer": 1,
+      "explanation": "The ? after a property name in a TypeScript interface means the field is optional. A PrefItem must always have ticker and notional, but price and change are optional — they might not be available yet (e.g., before the Yahoo Finance API responds).",
+      "explanationsPerOption": [
+        "The ? doesn't indicate uncertainty about correctness — it indicates the field might not be present at all.",
+        "Correct! The ? makes the field optional. PrefItem objects might or might not include price. This is useful when data arrives asynchronously.",
+        "This isn't a question — it's a type annotation syntax. The ? is part of TypeScript's type system.",
+        "The ? has nothing to do with the sign of the number. A number can be negative regardless of whether the field is optional."
+      ],
+      "difficulty": "easy",
+      "source": "personal"
+    },
+    {
+      "id": 3,
+      "question": "In the DCF calculator, why is revenue declared with let instead of const?",
+      "options": [
+        "let is for numbers, const is for strings",
+        "let allows the value to change; revenue grows each year in the loop",
+        "let is faster than const for calculations",
+        "There's no difference; they're interchangeable"
+      ],
+      "correctAnswer": 1,
+      "explanation": "let declares a variable whose value can be reassigned. revenue changes every iteration of the for loop (revenue = revenue * (1 + growthRate)). const declares a variable that can't be reassigned — like baseRevenue, which stays the same throughout.",
+      "explanationsPerOption": [
+        "let vs const has nothing to do with data types. Both can hold any type.",
+        "Correct! let means 'this value will change.' Revenue compounds each year: revenue = revenue * (1 + growthRate). const would throw an error on reassignment.",
+        "There's no performance difference between let and const. The choice is about intent and correctness.",
+        "They are NOT interchangeable. Trying to reassign a const variable throws an error. This distinction helps catch bugs."
+      ],
+      "difficulty": "easy",
+      "source": "personal"
+    },
+    {
+      "id": 4,
+      "question": "In the DAT Monitor parser, what happens when share_count equals token_count?",
+      "codeSnippet": "if share_count > token_count:\n    classification = HoldingClassification.SHARE_BUYBACK\nelif token_count > share_count:\n    classification = HoldingClassification.TOKEN_HOLDING\nelse:\n    classification = HoldingClassification.UNKNOWN",
+      "options": [
+        "It defaults to SHARE_BUYBACK as the safer assumption",
+        "It randomly picks one of the two classifications",
+        "It returns UNKNOWN — refusing to guess when evidence is tied",
+        "It throws an error and stops the program"
+      ],
+      "correctAnswer": 2,
+      "explanation": "When the keyword scores are tied (including 0-0), the else branch assigns UNKNOWN. This is a deliberate design choice: 'fail loudly rather than guess.' It's better to flag uncertain data for human review than to silently misclassify.",
+      "explanationsPerOption": [
+        "Defaulting to a specific classification would introduce silent errors — exactly the bug this code was written to fix.",
+        "Nothing is random here. The decision is deterministic: tied scores always produce UNKNOWN.",
+        "Correct! Tied scores (including 0-0) return UNKNOWN. This is the 'fail loudly' philosophy — don't guess when the evidence is inconclusive.",
+        "It doesn't throw an error — it gracefully handles the tie by marking the result as UNKNOWN for human review."
+      ],
+      "difficulty": "medium",
+      "source": "personal"
+    },
+    {
+      "id": 5,
+      "question": "What does the break statement do in the DAT Monitor's switch router?",
+      "options": [
+        "It crashes the application intentionally",
+        "It stops the current case from falling through to the next case",
+        "It breaks out of the entire function",
+        "It refreshes the browser page"
+      ],
+      "correctAnswer": 1,
+      "explanation": "In a switch statement, break exits the switch block after executing the matched case. Without break, JavaScript would 'fall through' and execute the next case too — so 'dashboard' would also render 'holdings'. This is a classic gotcha in JavaScript.",
+      "explanationsPerOption": [
+        "break doesn't crash anything — it's normal control flow.",
+        "Correct! break prevents fall-through. Without it, matching 'dashboard' would execute dashboard AND holdings AND every subsequent case.",
+        "break exits only the switch block, not the entire function. The function continues after the switch.",
+        "break has nothing to do with the browser. It's a pure control flow mechanism."
+      ],
+      "difficulty": "medium",
+      "source": "personal"
+    },
+    {
+      "id": 6,
+      "question": "In the DCF loop, what does sumPvFCF += pvFCF do?",
+      "codeSnippet": "for (let year = 1; year <= TOTAL_PROJECTION_YEARS; year++) {\n  const pvFCF = fcf * discountFactor;\n  sumPvFCF += pvFCF;\n}",
+      "options": [
+        "It replaces sumPvFCF with pvFCF",
+        "It adds pvFCF to sumPvFCF (a running total)",
+        "It multiplies sumPvFCF by pvFCF",
+        "It checks if sumPvFCF equals pvFCF"
+      ],
+      "correctAnswer": 1,
+      "explanation": "+= is the 'add and assign' operator. sumPvFCF += pvFCF is shorthand for sumPvFCF = sumPvFCF + pvFCF. It adds each year's present-value FCF to the running total.",
+      "explanationsPerOption": [
+        "That would be sumPvFCF = pvFCF (assignment without the +). += adds to the existing value.",
+        "Correct! += adds pvFCF to the existing value of sumPvFCF. After 10 iterations, sumPvFCF holds the sum of all 10 years' discounted free cash flows.",
+        "That would be *= (multiply and assign). += only adds.",
+        "Equality check would be === or ==. += is an assignment operator, not a comparison."
+      ],
+      "difficulty": "easy",
+      "source": "personal"
+    },
+    {
+      "id": 7,
+      "question": "In the Artemis dbt macro, what does {% if not loop.last %},{% endif %} accomplish?",
+      "options": [
+        "It adds a comma after every column including the last one",
+        "It adds a comma between columns but NOT after the last one (preventing SQL syntax errors)",
+        "It checks if the loop has ended and then restarts",
+        "It removes the last column from the output"
+      ],
+      "correctAnswer": 1,
+      "explanation": "SQL requires commas between column names but NOT after the last one. loop.last is a Jinja2 variable that's true on the final iteration. So 'if not loop.last' means 'if this isn't the last item, add a comma.' This prevents the trailing comma that would cause a SQL syntax error.",
+      "explanationsPerOption": [
+        "Adding a comma after the LAST column would cause a SQL syntax error. This specifically avoids that.",
+        "Correct! The condition 'not loop.last' is false on the final iteration, so no trailing comma is added. This is a common pattern in template-based code generation.",
+        "loop.last doesn't restart anything — it's a boolean that's true when the loop is on its final iteration.",
+        "This doesn't remove any columns — it only controls comma placement between column definitions."
+      ],
+      "difficulty": "medium",
+      "source": "artemis"
+    },
+    {
+      "id": 8,
+      "question": "What's the difference between an interface and an actual data object in TypeScript?",
+      "options": [
+        "There is no difference — they're the same thing",
+        "An interface is a blueprint defining shape; an object is actual data that matches that blueprint",
+        "An interface is for functions; an object is for data",
+        "An interface runs code; an object stores results"
+      ],
+      "correctAnswer": 1,
+      "explanation": "An interface defines the SHAPE of data (like column headers in a spreadsheet), while an object is ACTUAL data that matches that shape (like a filled row). DebtItem says 'must have name (string) and notional (number)'. { name: 'Convert 2028', notional: 1010 } is actual data matching that shape.",
+      "explanationsPerOption": [
+        "They are very different! Interfaces exist only at compile time (erased in JavaScript). Objects exist at runtime.",
+        "Correct! Interface = blueprint/schema/template. Object = actual instance with real values. Like a form template vs a filled-out form.",
+        "Interfaces can describe any data shape — functions, objects, arrays, anything. They're not limited to functions.",
+        "Interfaces don't run code — they're purely type annotations. They're erased entirely when TypeScript compiles to JavaScript."
+      ],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "id": 9,
+      "question": "Looking at the partnership map code: partnerships.filter(p => selectedToken === 'All' || p.token === selectedToken) — what does this do?",
+      "options": [
+        "It removes all partnerships from the list",
+        "It keeps only partnerships where the token matches the filter, OR all partnerships if 'All' is selected",
+        "It sorts partnerships by token",
+        "It groups partnerships into categories by token"
+      ],
+      "correctAnswer": 1,
+      "explanation": ".filter() creates a new array containing only items that pass the test. The test here is: 'keep this partnership if the selected filter is All (keep everything) OR if this partnership's token matches the selected filter.' The || (OR) operator means either condition being true is enough.",
+      "explanationsPerOption": [
+        ".filter() keeps items that pass the test — it doesn't remove everything. If selectedToken is 'All', every item passes.",
+        "Correct! The || (OR) means: keep the partnership if selectedToken is 'All' (show everything) OR if the partnership's token matches. This is a filter with an 'All' bypass.",
+        ".filter() doesn't sort — that would be .sort(). Filter removes items that don't match a condition.",
+        "Grouping would use .reduce() or a different pattern. .filter() only includes or excludes items."
+      ],
+      "difficulty": "medium",
+      "source": "personal"
+    },
+    {
+      "id": 10,
+      "question": "If you were prompting Claude to add a new scenario type ('aggressive') to the DCF calculator, which file would you tell it to modify first?",
+      "options": [
+        "package.json — to install new dependencies",
+        "The types file — to add 'aggressive' to the ScenarioType union type",
+        "The CSS file — to add a color for the new scenario",
+        "App.tsx — to add the button first"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Start with the type definition. ScenarioType is likely defined as 'base' | 'worst' | 'best'. Adding 'aggressive' to this union type means TypeScript will then show errors everywhere 'aggressive' needs to be handled — the toggle component, the defaults generator, etc. Types-first development catches missing cases at compile time.",
+      "explanationsPerOption": [
+        "Adding a scenario type doesn't require new npm packages. It's a code change, not a dependency change.",
+        "Correct! Modify the type first. TypeScript will then flag every place that needs updating — the scenario toggle, default generation, etc. This is types-first development: let the type system guide you.",
+        "Styling comes after functionality. You need the scenario to work before you style it.",
+        "If you add the button before updating the type, TypeScript will reject the 'aggressive' value. Types first, then UI."
+      ],
+      "difficulty": "hard",
+      "source": "conceptual"
+    }
+  ]
+}

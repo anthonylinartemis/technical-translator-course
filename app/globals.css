@@ -1,26 +1,106 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg-primary: #1a1f16;
+  --color-bg-surface: #232a1e;
+  --color-bg-elevated: #2a3324;
+  --color-text-primary: #e8e4d9;
+  --color-text-secondary: #a8a28f;
+  --color-text-muted: #6b6755;
+  --color-accent-amber: #f5a623;
+  --color-accent-green: #4ade80;
+  --color-accent-red: #ef4444;
+  --color-accent-blue: #60a5fa;
+  --color-code-bg: #0d1117;
+  --color-border: #3a4434;
+  --color-border-light: #4a5644;
+
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+  --font-sans: "Inter", system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+/* Base styles */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+}
+
+/* Chalkboard texture overlay */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 256px 256px;
+}
+
+/* Chalk text effect for headings */
+h1, h2, h3 {
+  font-family: var(--font-serif);
+  text-shadow: 0 0 8px rgba(232, 228, 217, 0.1);
+}
+
+/* Code blocks */
+pre, code {
+  font-family: var(--font-mono);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-light);
+}
+
+/* Smooth transitions */
+* {
+  transition-property: background-color, border-color, color, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
+}
+
+/* Chalk underline animation */
+@keyframes chalk-draw {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+.chalk-underline {
+  position: relative;
+}
+
+.chalk-underline::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  height: 2px;
+  width: 100%;
+  background: var(--color-accent-amber);
+  opacity: 0.7;
+  animation: chalk-draw 0.3s ease-out;
+}
+
+/* Selection color */
+::selection {
+  background: rgba(245, 166, 35, 0.3);
+  color: var(--color-text-primary);
 }
