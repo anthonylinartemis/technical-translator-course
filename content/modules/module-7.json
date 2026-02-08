@@ -1,29 +1,30 @@
 {
   "id": 7,
   "title": "Security, Reliability, and Professional Practices",
-  "subtitle": "Auth patterns, middleware stacks, error handling, testing, CI/CD, Docker, and technical debt -- through your own finance code",
+  "subtitle": "Auth patterns, middleware stacks, error handling, testing, CI/CD, Docker, and technical debt -- through Artemis production code",
   "estimatedTime": "55 min",
   "sections": [
     {
       "id": "7.1",
       "title": "Authentication: The Velvet Rope of Software",
-      "content": "Every financial system has access controls. Bloomberg terminals require a subscription. SEC EDGAR requires a User-Agent header. Your bank requires multi-factor authentication. In software, **authentication** (proving who you are) and **authorization** (proving what you're allowed to do) are the first line of defense.\n\nYour projects implement authentication at multiple levels. The Artemis backend has a sophisticated auth system that handles API keys, email whitelists, JWT tokens, and subscription tiers. Your DCF calculator uses a simpler approach -- a serverless proxy that injects an API key server-side so it's never exposed to the browser.\n\nLet's look at both patterns and understand when to use which.",
+      "content": "Every financial system has access controls. Bloomberg terminals require a subscription. SEC EDGAR requires a User-Agent header. Your bank requires multi-factor authentication. In software, **authentication** (proving who you are) and **authorization** (proving what you're allowed to do) are the first line of defense.\n\nThe Artemis backend has a sophisticated auth system that handles API keys, email whitelists, JWT tokens, and subscription tiers. It also uses Python **decorators** to enforce auth at the view level -- a pattern that separates the 'who can access this' logic from the 'what does this endpoint do' logic.\n\nLet's look at how decorators enforce auth policies and how the underlying authenticate() function handles multi-tier access.",
       "personalExample": {
-        "repoName": "artemis-dcf-calculator",
-        "filePath": "api/artemis/[...path].ts",
-        "language": "TypeScript",
-        "codeSnippet": "export default async function handler(req: VercelRequest, res: VercelResponse) {\n  if (req.method === 'OPTIONS') {\n    res.setHeader('Access-Control-Allow-Origin', '*');\n    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');\n    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');\n    return res.status(200).end();\n  }\n\n  const apiKey = process.env.ARTEMIS_API_KEY;\n  if (!apiKey) {\n    return res.status(500).json({ error: 'ARTEMIS_API_KEY not configured' });\n  }\n\n  // Collect all other query params (excluding proxyPath and Vercel internals)\n  const searchParams = new URLSearchParams();\n  searchParams.set('APIKey', apiKey);\n  for (const [key, value] of Object.entries(req.query)) {\n    if (key === 'proxyPath' || key === 'path' || key === '...path') continue;\n    if (typeof value === 'string') {\n      searchParams.set(key, value);\n    }\n  }\n\n  const fullUrl = `${ARTEMIS_BASE_URL}/${proxyPath}?${searchParams.toString()}`;\n\n  try {\n    const response = await fetch(fullUrl, {\n      method: 'GET',\n      headers: { 'Accept': 'application/json' },\n    });\n\n    if (!response.ok) {\n      const errorText = await response.text();\n      console.error('Artemis API error:', response.status, errorText.slice(0, 200));\n      return res.status(response.status).json({\n        error: 'Artemis API error',\n        status: response.status,\n      });\n    }\n\n    const data = await response.json();\n    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');\n    return res.status(200).json(data);\n  } catch (error) {\n    console.error('Artemis proxy error:', error);\n    return res.status(500).json({\n      error: 'Failed to fetch from Artemis',\n      message: error instanceof Error ? error.message : 'Unknown error',\n    });\n  }\n}",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/auth/view_decorators.py",
+        "language": "Python",
+        "codeSnippet": "\"\"\"Methods meant to be used as decorators for the views.\n\nShould be used like so (using `authenticate_allow_anonymous` as an example):\n\n    from django.utils.decorators import method_decorator\n\n    @method_decorator(authenticate_allow_anonymous, name=\"dispatch\")\n    class SomeData(View):\n        def get(self, request):\n            ...\n\"\"\"\n\nfrom artemis.auth import auth_client\nfrom artemis.exceptions.artemis_exceptions import (\n    ArtemisException,\n    NotArtemisProUserException,\n)\n\n\ndef authenticate_allow_anonymous(view_dispatch):\n    def dispatch(request, *args, **kwargs):\n        try:\n            auth_client.authenticate(request)\n        except ArtemisException as e:\n            raise NotArtemisProUserException(str(e))\n        return view_dispatch(request, *args, **kwargs)\n\n    return dispatch\n\n\ndef authenticate_block_anonymous(view_dispatch):\n    def dispatch(request, *args, **kwargs):\n        try:\n            auth_client.authenticate(request, allow_anonymous=False)\n        except ArtemisException:\n            raise NotArtemisProUserException(\n                \"This provider requires an API key added in the plugin menu.\"\n            )\n        return view_dispatch(request, *args, **kwargs)\n\n    return dispatch\n\n\ndef authenticate_restrict_anonymous(view_dispatch):\n    def dispatch(request, *args, **kwargs):\n        auth_client.authenticate(request, allow_anonymous=\"restrict\")\n        return view_dispatch(request, *args, **kwargs)\n\n    return dispatch",
         "annotations": {
-          "1": "Serverless function: runs on Vercel's servers, not in the browser. The browser never sees the API key.",
-          "2": "CORS preflight handling: browsers send OPTIONS requests before actual API calls for security.",
-          "8": "API key from environment variable: process.env.ARTEMIS_API_KEY. Stored in Vercel's secrets, not in code.",
-          "9": "Fail fast: if the key isn't configured, return a 500 error immediately. Don't try to call the API without auth.",
-          "15": "The proxy injects the API key into the outgoing request. The browser calls your proxy; the proxy calls Artemis with the real key.",
-          "30": "Error handling: if Artemis returns an error, log it server-side and return a sanitized error to the client.",
-          "37": "Cache header: responses are cached for 60 seconds. Reduces load on the Artemis API and speeds up the app.",
-          "40": "Catch-all error handler: even unexpected failures return a structured JSON error, not a raw crash."
+          "1": "Module docstring: shows exactly how to use these decorators -- @method_decorator wraps a Django class-based view.",
+          "13": "Imports the auth_client module and custom exceptions. Decorators are thin wrappers around auth_client.authenticate().",
+          "19": "authenticate_allow_anonymous: allows anonymous users through but still runs auth. Like an open lobby with a guest book.",
+          "21": "try/except pattern: attempt auth, convert any ArtemisException to a NotArtemisProUserException with context.",
+          "24": "If auth succeeds (or anonymous is allowed), call the actual view function. The decorator is transparent on success.",
+          "30": "authenticate_block_anonymous: pass allow_anonymous=False to the auth client. Requires API key or subscription.",
+          "34": "Custom error message tells the user exactly what to do: 'add an API key in the plugin menu.'",
+          "40": "authenticate_restrict_anonymous: pass allow_anonymous='restrict'. Allows webtokens and plugin clients.",
+          "42": "No try/except here: let auth exceptions bubble up directly. Different error handling strategy per tier."
         },
-        "explanation": "This is your serverless API proxy for the DCF calculator. It solves a critical security problem: how do you call an authenticated API from a browser app without exposing the API key? The answer is a proxy -- the browser calls your Vercel function, and the function calls Artemis with the real key. The key never leaves the server."
+        "explanation": "These three decorators are the gatekeepers for every API endpoint in the Artemis backend. Each one wraps a view function, runs authentication before the view executes, and blocks unauthorized access. The pattern is elegant: the view code only handles business logic, while the decorator handles auth. It's like having a bouncer at the door -- the restaurant staff don't check IDs, the bouncer does."
       },
       "artemisExample": {
         "repoName": "artemis-backend",
@@ -46,8 +47,8 @@
         "techConcept": "API authentication: API key -> email verification -> subscription check -> feature authorization",
         "explanation": "Both are tiered access systems. Bloomberg has different subscription levels (Basic, Professional, Enterprise) that unlock different data. The Artemis auth system has different tiers (ANONYMOUS, SUBSCRIPTION_STRIPE, WHITELISTED) that unlock different API capabilities. The pattern is identical: identify who you are, verify your access level, grant appropriate permissions."
       },
-      "deepDive": "### The Proxy Pattern: Why Your DCF Calculator Doesn't Expose the API Key\n\nYour DCF calculator runs in a browser. Anything in the browser is visible to the user -- including API keys. If you put the Artemis API key in your frontend JavaScript, anyone could:\n1. Open browser DevTools\n2. Find the key in network requests\n3. Use it for their own requests, potentially hitting rate limits or racking up costs\n\nThe **serverless proxy** pattern solves this:\n- Browser calls `your-app.vercel.app/api/artemis/...` (no key needed)\n- Vercel function reads the key from `process.env` (server-side only)\n- Function calls `data-svc.artemisxyz.com/...?APIKey=xxx` (key injected server-side)\n- Browser never sees the actual API key\n\nThis is like a concierge service: you tell the concierge what you want, the concierge uses their access to get it, and you never see the concierge's credentials.",
-      "reflection": "Your DCF calculator uses a proxy to hide the API key. The DAT Monitor uses a config.js file (gitignored) with the API key directly in the browser. What's the security difference between these approaches? When might the simpler approach be acceptable?"
+      "deepDive": "### The Decorator Pattern: Separating Auth from Business Logic\n\nThe Artemis backend uses Python decorators to enforce authentication at the view level. This is a key architectural pattern:\n\n```python\n@method_decorator(authenticate_restrict_anonymous, name=\"dispatch\")\nclass DataView(View):\n    def get(self, request, metrics):\n        # This code only runs if auth passes\n        ...\n```\n\nThe decorator acts as a wrapper around the view function:\n1. Request arrives at DataView\n2. `authenticate_restrict_anonymous` runs FIRST, calling `auth_client.authenticate()`\n3. If auth fails, an exception is raised -- the view code never executes\n4. If auth succeeds, the actual view function runs with the original request\n\nThis separation means:\n- **Views stay clean**: No auth logic mixed with business logic\n- **Auth is consistent**: Every endpoint uses the same authentication flow\n- **Policy is visible**: You can see the auth requirement right at the top of the class definition\n- **Three tiers of strictness**: `allow_anonymous` (open), `restrict_anonymous` (webtokens/plugins), `block_anonymous` (API key required)\n\nThis is like a building where the security desk handles badges and the offices handle work. You don't check IDs at every desk -- the entrance handles it.",
+      "reflection": "The Artemis backend has three auth decorators with different strictness levels. Some endpoints use authenticate_allow_anonymous (open access), some use authenticate_restrict_anonymous (requires webtokens), and some use authenticate_block_anonymous (requires API key). What factors would determine which level an endpoint needs? Think about data sensitivity, rate limiting, and business model."
     },
     {
       "id": "7.2",
@@ -98,24 +99,24 @@
     {
       "id": "7.3",
       "title": "Error Handling: Fail Loudly, Recover Gracefully",
-      "content": "In finance, the worst kind of error is a **silent** error -- a position that's wrong but doesn't trigger any alarm. A $1M position accidentally booked as $100K won't blow up your P&L immediately, but it's silently wrong, and when it's discovered, the damage has compounded.\n\nIn software, silent errors are equally dangerous. Your DAT Monitor bible.md calls this out explicitly: **Fail Loudly**. But failing loudly doesn't mean crashing on everything -- it means making errors visible while recovering gracefully where possible.\n\nYour projects demonstrate two complementary error handling patterns: the retry-with-backoff pattern for network calls, and the fail-loudly pattern for data integrity.",
+      "content": "In finance, the worst kind of error is a **silent** error -- a position that's wrong but doesn't trigger any alarm. A $1M position accidentally booked as $100K won't blow up your P&L immediately, but it's silently wrong, and when it's discovered, the damage has compounded.\n\nIn software, silent errors are equally dangerous. The principle of **Fail Loudly** means making errors visible rather than swallowing them. But failing loudly doesn't mean crashing on everything -- it means making errors visible while recovering gracefully where possible.\n\nThe Artemis backend demonstrates this through its custom exception hierarchy -- a structured system of error types that ensures every failure is categorized, logged, and returned with the correct HTTP status code.",
       "personalExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "scraper/fetcher.py",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/exceptions/artemis_exceptions.py",
         "language": "Python",
-        "codeSnippet": "def _sec_request(url: str, retries: int = 3) -> str:\n    \"\"\"Fetch a URL from SEC EDGAR with proper User-Agent and rate limiting.\n\n    Includes retry logic for transient failures (429, 503, connection errors).\n    Raises urllib.error.URLError on network failures.\n    Raises ValueError on non-200 responses after all retries.\n    \"\"\"\n    global _last_request_time\n\n    last_error = None\n    for attempt in range(retries):\n        # Rate limit: wait if needed (increase delay on retries)\n        delay = _REQUEST_DELAY_SECONDS * (attempt + 1)\n        elapsed = time.monotonic() - _last_request_time\n        if elapsed < delay:\n            time.sleep(delay - elapsed)\n\n        req = urllib.request.Request(url)\n        req.add_header(\"User-Agent\", USER_AGENT)\n        req.add_header(\"Accept\", \"application/json, text/html, */*\")\n\n        try:\n            with urllib.request.urlopen(req, timeout=30) as resp:\n                _last_request_time = time.monotonic()\n                if resp.status != 200:\n                    raise ValueError(\n                        f\"SEC EDGAR returned status {resp.status} for {url}\"\n                    )\n                return raw.decode(\"utf-8\", errors=\"replace\")\n        except urllib.error.HTTPError as e:\n            last_error = e\n            if e.code in (429, 500, 502, 503, 504):\n                logger.warning(\n                    \"SEC EDGAR HTTP %d for %s, retrying (%d/%d)\",\n                    e.code, url, attempt + 1, retries\n                )\n                time.sleep(2 ** attempt)  # Exponential backoff\n                continue\n            if e.code == 403:\n                logger.error(\n                    \"SEC EDGAR 403 Forbidden for %s - check User-Agent compliance\",\n                    url\n                )\n            raise ValueError(\n                f\"SEC EDGAR HTTP {e.code} for {url}: {e.reason}\"\n            ) from e\n\n    raise ValueError(f\"SEC EDGAR failed after {retries} retries: {last_error}\")",
+        "codeSnippet": "class ArtemisException(Exception):\n    def __init__(\n        self,\n        msg=\"Internal Error: Contact support@artemisanalytics.xyz.\",\n        *args,\n        **kwargs,\n    ):\n        super().__init__(msg, *args, **kwargs)\n        self.msg = msg\n        self.status_code = 500\n\n    def to_json_response(self):\n        return JsonResponse({\"error\": str(self)}, status=self.status_code)\n\n\nclass ArtemisClientError(ArtemisException):\n    def __init__(\n        self,\n        msg=\"Bad request. Contact support@artemisanalytics.xyz.\",\n        *args,\n        **kwargs,\n    ):\n        super().__init__(msg, *args, **kwargs)\n        self.status_code = 400\n\n\nclass AssetNotFoundException(ArtemisClientError):\n    def __init__(self, msg=\"Asset not found.\", *args, **kwargs):\n        super().__init__(msg, *args, **kwargs)\n        self.status_code = 404\n\n\nclass MetricNotFoundException(ArtemisClientError):\n    def __init__(self, msg=\"Metric not found.\", *args, **kwargs):\n        super().__init__(msg, *args, **kwargs)\n        self.status_code = 404\n\n\nclass NotArtemisProUserException(ArtemisClientError):\n    def __init__(\n        self,\n        msg=\"Monthly free call limit reached. Please upgrade to Pro plan from side bar.\",\n        *args,\n        **kwargs,\n    ):\n        super().__init__(msg, *args, **kwargs)\n        self.status_code = 403\n\n\nclass TooManyRequests(ArtemisClientError):\n    def __init__(\n        self,\n        msg=\"Rate limit exceeded. Please optimize this function with RANGES instead for better performance.\",\n        *args,\n        **kwargs,\n    ):\n        super().__init__(msg, *args, **kwargs)\n        self.status_code = 429\n\n\nclass ExpiredWebtoken(ArtemisClientError):\n    def __init__(self, msg=\"Webtoken is expired\", *args, **kwargs):\n        super().__init__(msg, *args, **kwargs)\n        self.status_code = 401",
         "annotations": {
-          "1": "Function signature: retries=3 with documented failure modes. The caller knows what can go wrong.",
-          "4": "Docstring lists both retry cases (429, 503) and fatal cases (non-200 after retries). Complete error contract.",
-          "11": "Retry loop: try up to 3 times before giving up. Transient network issues get multiple chances.",
-          "13": "Adaptive delay: increases with each attempt. Attempt 1 waits 0.11s, attempt 2 waits 0.22s, attempt 3 waits 0.33s.",
-          "19": "User-Agent header: SEC requires this for rate limit compliance. Missing it gets you blocked.",
-          "32": "Retry on 429 (rate limited), 500-504 (server errors). These are transient -- retrying often works.",
-          "37": "Exponential backoff: wait 1s, 2s, 4s between retries. Gives the server time to recover.",
-          "39": "403 Forbidden: log as error, don't retry. This is a permanent rejection, not a transient issue.",
-          "47": "Final raise: if all retries fail, throw with context. Never silently return empty data."
+          "1": "ArtemisException: the base exception. Default message directs users to support. Default status code 500 (server error).",
+          "10": "status_code = 500: every exception carries its HTTP status code. The API response code matches the error type.",
+          "12": "to_json_response: converts the exception directly into a Django JsonResponse. Structured error output, not raw stack traces.",
+          "16": "ArtemisClientError: base for client errors (400-level). Inherits from ArtemisException but overrides status to 400.",
+          "27": "AssetNotFoundException: 'Asset not found' with status 404. Specific error for a specific failure mode.",
+          "32": "MetricNotFoundException: same 404 pattern for metrics. Each data type has its own exception class.",
+          "37": "NotArtemisProUserException: 403 Forbidden. Tells the user exactly how to fix it: 'upgrade to Pro plan.'",
+          "47": "TooManyRequests: 429 rate limit. Even the error message is actionable: 'use RANGES for better performance.'",
+          "55": "ExpiredWebtoken: 401 Unauthorized. JWT token has expired, needs refresh."
         },
-        "explanation": "This function implements the retry-with-backoff pattern. Transient errors (server overloaded, rate limited) get retried with increasing delays. Permanent errors (403 Forbidden) fail immediately. After all retries are exhausted, it raises an error with full context -- it never silently returns empty data. This is 'Fail Loudly' in action."
+        "explanation": "The Artemis backend has a structured exception hierarchy. ArtemisException is the root, ArtemisClientError handles client errors (4xx), and specific subclasses handle exact failure modes: asset not found (404), unauthorized (403), rate limited (429), expired token (401). Each exception carries the correct HTTP status code and a user-friendly message. This ensures every error is categorized and actionable -- never a generic '500 Internal Server Error' when the real problem is 'your API key expired.'"
       },
       "artemisExample": {
         "repoName": "artemis-backend",
@@ -135,106 +136,113 @@
         "explanation": "This middleware demonstrates graceful error handling. It tries to log every request, but if logging fails, it logs a warning about the failure and still returns the response. The user's request is never interrupted by a logging bug. But the logging failure IS visible (logger.warning with exc_info=True) -- it's not silently swallowed."
       },
       "analogy": {
-        "financeConcept": "Trade error handling: retry on connection timeout, fail on insufficient funds, always log the attempt",
-        "techConcept": "HTTP error handling: retry on 503 with backoff, fail on 403, always raise with context after retries exhausted",
-        "explanation": "Both distinguish between transient issues (try again) and permanent issues (stop and report). A trading system retries on connection timeouts but fails immediately on 'account frozen.' The SEC fetcher retries on 503 but fails on 403. Both always log the outcome -- success or failure -- for audit trails."
+        "financeConcept": "Exception hierarchy: trade errors classified as market risk (5xx), client errors (4xx), and operational errors -- each with a standard response procedure",
+        "techConcept": "Exception hierarchy: ArtemisException (500) -> ArtemisClientError (400) -> AssetNotFoundException (404), NotArtemisProUserException (403), TooManyRequests (429)",
+        "explanation": "Both classify errors into a hierarchy. In trading, a market risk event (flash crash) has a different response procedure than a client error (insufficient funds) or an operational failure (system outage). In the Artemis backend, a server error (500) has a different response than a client error (400), which has a different response than 'asset not found' (404). The hierarchy ensures every error triggers the right response."
       },
-      "reflection": "The _sec_request function uses exponential backoff (1s, 2s, 4s). Why increasing delays instead of fixed delays? Think about what happens to a server that's already overloaded if 1000 clients all retry at the same fixed interval."
+      "reflection": "The ArtemisException hierarchy has over 15 specific exception types. Why not just use a single generic exception with different messages? Think about how code that catches exceptions uses the type to make decisions -- like how a trading desk handles a 'position limit exceeded' differently from 'market closed.'"
     },
     {
       "id": "7.4",
       "title": "Testing: Proving Your Numbers Are Right",
-      "content": "In finance, you'd never submit an audit without verifying the numbers. Every total must reconcile. Every formula must be checked. Testing in software serves the exact same purpose: **proving that code produces correct results**.\n\nYour DAT Monitor project has a comprehensive test suite that tests three things:\n1. **Unit tests**: Does each individual function produce correct output?\n2. **Integration tests**: Do the components work together correctly?\n3. **Schema validation tests**: Does the real data.json match the expected structure?\n\nThe third category is especially interesting -- it's testing the data itself, not just the code. Like an auditor checking that financial statements have all required fields and correct totals.",
+      "content": "In finance, you'd never submit an audit without verifying the numbers. Every total must reconcile. Every formula must be checked. Testing in software serves the exact same purpose: **proving that code produces correct results**.\n\nThe Artemis backend has a comprehensive test suite that tests its core functionality:\n1. **Unit tests**: Does each individual function produce correct output?\n2. **Integration tests**: Do the components work together correctly?\n3. **Auth tests**: Does the authentication system correctly accept valid credentials and reject invalid ones?\n\nThe auth test suite is especially interesting -- it tests the exact decorators and auth flows we saw in Section 7.1, verifying that API keys, email whitelists, and JWT tokens all work correctly.",
       "personalExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "tests/test_parser.py",
+        "repoName": "artemis-backend",
+        "filePath": "tests/view_decorators/test_view_decorators.py",
         "language": "Python",
-        "codeSnippet": "class TestClassification:\n    def test_normal_token_holding(self) -> None:\n        text = \"purchased 13,627 BTC for treasury\"\n        result = classify(text)\n        assert result.classification == HoldingClassification.TOKEN_HOLDING\n\n    def test_ambiguous_no_keywords_returns_unknown(self) -> None:\n        text = \"Company announced quarterly results\"\n        result = classify(text)\n        assert result.classification == HoldingClassification.UNKNOWN\n\n    def test_share_keywords_dominant(self) -> None:\n        text = \"Board approved stock repurchase buyback program\"\n        result = classify(text)\n        assert result.classification == HoldingClassification.SHARE_BUYBACK\n\n    def test_tie_returns_unknown(self) -> None:\n        # One share keyword, one token keyword → tie → UNKNOWN\n        text = \"buyback of token\"\n        result = classify(text)\n        assert result.classification == HoldingClassification.UNKNOWN\n\n    def test_keywords_captured_in_result(self) -> None:\n        result = classify(\"purchased 13,627 BTC for treasury\")\n        assert \"purchased\" in result.confidence_keywords\n        assert \"treasury\" in result.confidence_keywords",
+        "codeSnippet": "from django.test import TestCase, override_settings\nfrom django.test.client import RequestFactory\n\nfrom artemis.auth import auth_client\nfrom artemis.auth.view_decorators import authenticate_restrict_anonymous\nfrom artemis.core.models import StytchUser, UserTier\nfrom artemis.exceptions.artemis_exceptions import (\n    ExpiredWebtoken,\n    NotArtemisProUserException,\n)\n\nmock_view = authenticate_restrict_anonymous(lambda *args, **kwargs: \"ok\")\n\n\nclass TestWebtokens(TestCase):\n    def test_api_key(self):\n        StytchUser.objects.create(\n            artemis_sheets_api_key=\"valid\",\n            valid_sheets_key=True,\n            tier_integer=UserTier.INSTITUTION,\n        )\n\n        with self.assertRaisesMessage(\n            NotArtemisProUserException, \"Artemis API Key is not valid\"\n        ):\n            mock_view(RequestFactory().get(\"/test/?artemisSheetsAPIKey=invalid\"))\n\n        self.assertEqual(\n            mock_view(RequestFactory().get(\"/test/?artemisSheetsAPIKey=valid\")), \"ok\"\n        )\n        self.assertEqual(mock_view(RequestFactory().get(\"/test/?APIKey=valid\")), \"ok\")\n\n    def test_email(self):\n        valid_email = list(auth_client.whitelist)[0]\n\n        with self.assertRaisesMessage(\n            NotArtemisProUserException, \"User does not have a subscription\"\n        ):\n            mock_view(RequestFactory().get(\"/test/?emailAddress=invalid@example.com\"))\n\n        self.assertEqual(\n            mock_view(RequestFactory().get(f\"/test/?emailAddress={valid_email}\")), \"ok\"\n        )",
         "annotations": {
-          "1": "TestClassification: a group of tests for the classify() function. Each test checks one specific behavior.",
-          "2": "test_normal_token_holding: the happy path. Given clear token-related text, classify it correctly.",
-          "3": "Real example text: 'purchased 13,627 BTC for treasury' -- actual language from SEC filings.",
-          "5": "assert: this MUST be true. If classification isn't TOKEN_HOLDING, the test fails.",
-          "7": "test_ambiguous: what happens with no keywords? Should return UNKNOWN, not guess.",
-          "16": "test_tie: 'buyback of token' has one share keyword and one token keyword. Tie -> UNKNOWN.",
-          "18": "Comment explains WHY this is a tie. Documentation inside tests is valuable.",
-          "22": "test_keywords_captured: verifies that matched keywords are included in the result for debugging."
+          "1": "Django TestCase: provides database setup/teardown and assertion helpers. The test framework for the Artemis backend.",
+          "5": "Import the exact decorator we're testing: authenticate_restrict_anonymous from Section 7.1.",
+          "11": "mock_view: wrap a simple lambda with the auth decorator. This isolates the auth logic for testing.",
+          "15": "TestWebtokens class: groups all auth-related tests together. Django discovers and runs these automatically.",
+          "16": "test_api_key: create a StytchUser with a known API key, then test valid and invalid keys.",
+          "23": "assertRaisesMessage: verify that an invalid API key raises the EXACT exception with the EXACT message.",
+          "26": "Test with an invalid key first (should fail), then a valid key (should return 'ok').",
+          "31": "Test both API key param names: artemisSheetsAPIKey AND APIKey. Backward compatibility verified.",
+          "33": "test_email: verify whitelisted emails pass and non-whitelisted emails raise NotArtemisProUserException."
         },
-        "explanation": "You wrote these tests to verify that the DAT Monitor classifier works correctly. Each test gives the classify() function a specific input and checks that the output matches expectations. The tests cover: happy path (clear classification), edge cases (no keywords), and the critical tie scenario that caused the original FGNX bug."
+        "explanation": "These tests verify the auth decorators from Section 7.1. The test creates a mock view wrapped with authenticate_restrict_anonymous, then sends fake requests with valid and invalid credentials. It verifies: invalid API keys raise the correct exception, valid API keys pass through, both API key parameter names work, whitelisted emails pass, and non-whitelisted emails are rejected. This is how you prove your auth system works correctly."
       },
       "artemisExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "tests/test_data_integrity.py",
+        "repoName": "artemis-backend",
+        "filePath": "tests/core/views/test_data_route.py",
         "language": "Python",
-        "codeSnippet": "class TestTotalsAccuracy:\n    def test_totals_match_sum_of_tokens(self, data: dict) -> None:\n        for token_group, company_list in data[\"companies\"].items():\n            expected = sum(c.get(\"tokens\", 0) for c in company_list)\n            actual = data[\"totals\"].get(token_group, 0)\n            assert actual == expected, (\n                f\"{token_group}: totals says {actual}, \"\n                f\"sum of companies says {expected}\"\n            )\n\n\nclass TestDataConstraints:\n    def test_tickers_unique_within_each_group(self, data: dict) -> None:\n        for token_group, company_list in data[\"companies\"].items():\n            tickers = [c[\"ticker\"] for c in company_list]\n            assert len(tickers) == len(set(tickers)), (\n                f\"Duplicate tickers in {token_group}: {tickers}\"\n            )\n\n    def test_all_tokens_non_negative(self, data: dict) -> None:\n        for token_group, company_list in data[\"companies\"].items():\n            for company in company_list:\n                assert company[\"tokens\"] >= 0, (\n                    f\"{company['ticker']} has negative tokens: {company['tokens']}\"\n                )",
+        "codeSnippet": "class TestDataViewWithDateRange(TestCase):\n    def setUp(self):\n        self.asset1 = Asset.objects.create(\n            artemis_id=\"asset1\", symbol=\"ASSET1\", visibility=Asset.Visibility.ALL\n        )\n        self.asset2 = Asset.objects.create(\n            artemis_id=\"asset2\", symbol=\"ASSET2\", visibility=Asset.Visibility.ALL\n        )\n\n        self.metric1 = CatalogMetrics.objects.create(\n            name=MetricNames.DAU,\n            granularity=Granularity.DAY,\n            dimension_type=DimensionTypes.TOTAL,\n            description=\"\",\n            metric_type=MetricType.POINT_IN_TIME,\n        )\n\n        CatalogAssetMetrics.objects.create(asset=self.asset1, metric=self.metric1)\n        CatalogAssetMetrics.objects.create(asset=self.asset2, metric=self.metric1)\n\n        CatalogCache.objects.create(\n            asset_metric=CatalogAssetMetrics.objects.get(\n                asset=self.asset1, metric=self.metric1\n            ),\n            date=datetime.strptime(\"2023-04-01\", \"%Y-%m-%d\").date(),\n            val=100,\n        )\n        CatalogCache.objects.create(\n            asset_metric=CatalogAssetMetrics.objects.get(\n                asset=self.asset1, metric=self.metric1\n            ),\n            date=datetime.strptime(\"2023-04-02\", \"%Y-%m-%d\").date(),\n            val=150,\n        )\n\n    def test_successful_data_retrieval_with_date_range(self):\n        client = Client()\n        response = client.get(\n            f\"/data/DAU/?symbols=asset1,asset2&startDate=2023-04-01&endDate=2023-04-03\"\n        )\n\n        self.assertEqual(response.status_code, 200)\n        self.assertEqual(\n            response.json(),\n            {\n                \"data\": {\n                    \"symbols\": {\n                        \"asset1\": {\n                            \"DAU\": [\n                                {\"date\": \"2023-04-01\", \"val\": 100.0},\n                                {\"date\": \"2023-04-02\", \"val\": 150.0},\n                                {\"date\": \"2023-04-03\", \"val\": None},\n                            ]\n                        },\n                        \"asset2\": {\n                            \"DAU\": [\n                                {\"date\": \"2023-04-01\", \"val\": 50.0},\n                                {\"date\": \"2023-04-02\", \"val\": None},\n                                {\"date\": \"2023-04-03\", \"val\": None},\n                            ]\n                        },\n                    },\n                }\n            },\n        )",
         "annotations": {
-          "1": "TestTotalsAccuracy: tests that totals actually match the sum of individual company tokens. Reconciliation.",
-          "3": "For EACH token group (BTC, ETH, SOL...), sum all company tokens and compare to the stated total.",
-          "4": "expected = sum of all individual company token counts. The ground truth.",
-          "5": "actual = what data.json says the total is. The stated figure.",
-          "6": "assert actual == expected: if these don't match, there's a data integrity bug. Like a balance sheet that doesn't balance.",
-          "12": "test_tickers_unique: no duplicate tickers within a group. Like checking for duplicate account numbers.",
-          "15": "set() removes duplicates. If len(list) != len(set), there are duplicates. Elegant integrity check.",
-          "19": "test_all_tokens_non_negative: a company can't hold negative tokens. Basic sanity check."
+          "1": "TestDataViewWithDateRange: tests the core data API with date-range queries. Like testing a financial report generator.",
+          "2": "setUp: create test assets, metrics, and cache data BEFORE each test runs. Clean slate every time.",
+          "3": "Asset.objects.create: create test assets with known IDs and symbols. visibility=ALL makes them queryable.",
+          "10": "Create a test metric (DAU = Daily Active Users) with specific granularity and dimension type.",
+          "18": "CatalogAssetMetrics: link assets to metrics. This mirrors the real database relationships.",
+          "21": "CatalogCache: insert known data values (100, 150, 50) for specific dates. The 'expected' values in the assertion.",
+          "36": "test_successful_data_retrieval: call the actual API endpoint and verify the JSON response matches exactly.",
+          "42": "assertEqual(response.status_code, 200): verify the request succeeded before checking the data.",
+          "50": "Expected response: asset1 has val=100 and val=150 for two dates, val=None for the third (no data).",
+          "57": "asset2 has val=50 for one date and None for the others. None means 'no data recorded,' not zero."
         },
-        "explanation": "These are schema validation tests that run against the REAL data.json file. They verify: totals match the sum of parts (reconciliation), no duplicate tickers (uniqueness), and no negative token counts (sanity). This is identical to an auditor checking that a balance sheet balances and all entries are valid."
+        "explanation": "This test creates a controlled dataset (two assets, known metric values, specific dates), calls the Artemis data API, and verifies the response matches exactly. It tests the full integration: database setup, API routing, query execution, date-range filtering, and JSON serialization. Notice how it verifies that missing data returns None (not zero) -- a critical distinction for financial data where 'no data' and 'zero' are very different."
       },
       "analogy": {
-        "financeConcept": "Financial audit: totals reconcile, no duplicate entries, all values non-negative, required fields present",
-        "techConcept": "Data integrity tests: totals match sums, no duplicate tickers, tokens >= 0, required fields present",
-        "explanation": "Both verify correctness through systematic checks. An auditor doesn't just eyeball the numbers -- they have a checklist: do the subtotals add up? Are there duplicate entries? Are any values impossible (negative inventory)? Your data integrity tests do the exact same thing, automatically, every time the code runs."
+        "financeConcept": "Financial audit: verify that the report generator produces the exact expected output for known input data",
+        "techConcept": "Integration test: verify that the API produces the exact expected JSON for known database records",
+        "explanation": "Both verify end-to-end correctness. An auditor creates a test scenario with known transactions, runs the report, and checks that every number matches expectations. The Artemis test creates a known database state, calls the API, and checks that every value in the response matches. Both catch bugs where individual components work but produce wrong results when combined."
       },
-      "deepDive": "### The Test Pyramid\n\nTests come in three layers:\n\n1. **Unit tests** (fast, many): Test individual functions in isolation. `classify('9M share buyback')` should return SHARE_BUYBACK.\n2. **Integration tests** (medium speed, some): Test components working together. `should_update()` uses `_contains_confirmation()` correctly.\n3. **End-to-end tests** (slow, few): Test the full pipeline. Scrape a filing, parse it, update the data.\n\nYour DAT Monitor test suite is well-shaped:\n- `test_parser.py` -- Unit tests for the classifier\n- `test_state_guard.py` -- Integration tests for oscillation prevention\n- `test_data_integrity.py` -- Schema validation against real data\n\nMost of your tests are unit tests (fast, focused) with a few integration tests. This is the right balance.",
-      "reflection": "The test_totals_match_sum_of_tokens test checks that stated totals match actual sums. Why is this test especially important for a dashboard that displays totals prominently? What would happen if a scraper update changed individual company tokens but forgot to update the total?"
+      "deepDive": "### The Test Pyramid\n\nTests come in three layers:\n\n1. **Unit tests** (fast, many): Test individual functions in isolation. `authenticate()` with a valid API key should return 'SUBSCRIPTION_STRIPE'.\n2. **Integration tests** (medium speed, some): Test components working together. `test_data_route.py` tests the full path from HTTP request to JSON response.\n3. **End-to-end tests** (slow, few): Test the full pipeline. Deploy, hit the API, verify the response.\n\nThe Artemis backend test suite is well-structured:\n- `test_view_decorators.py` -- Unit tests for auth decorators\n- `test_sheets_api_key.py` -- Unit tests for API key validation\n- `test_data_route.py` -- Integration tests for the data API\n- `test_checkout.py` -- Integration tests for the Stripe payment flow\n\nMost tests are focused and fast, with integration tests that verify the critical paths. This is the right balance -- fast feedback on individual components, thorough verification of the complete flows.",
+      "reflection": "The test_view_decorators.py file creates a mock_view by wrapping a lambda with the auth decorator. Why not test against a real view? Think about what you're actually testing -- the auth logic, not the view logic. How does isolating the decorator make the test more precise and easier to debug?"
     },
     {
       "id": "7.5",
       "title": "Immutability: The Locked Cell in Your Spreadsheet",
-      "content": "In Excel, you can lock cells to prevent accidental edits. If a formula references cell B2, you don't want someone accidentally typing over B2 and breaking the formula. **Immutability** in code is the same concept: once data is created, it cannot be changed.\n\nYour DAT Monitor bible.md mandates 'Immutable by Default' for financial logic. The project implements this through frozen Python dataclasses -- objects that cannot be modified after creation. If you try to change a field, Python throws an error.\n\nThis prevents an entire class of bugs: no function can accidentally mutate data that another function depends on.",
+      "content": "In Excel, you can lock cells to prevent accidental edits. If a formula references cell B2, you don't want someone accidentally typing over B2 and breaking the formula. **Immutability** in code is the same concept: once data is created, it cannot be changed.\n\nThe Artemis backend uses several immutability patterns to protect data integrity. Django's IntegerChoices and TextChoices enums define fixed sets of valid values -- like a dropdown list in Excel that only allows specific entries. The catalog Metric class defines metric configurations that are set once and never modified at runtime.\n\nThese patterns prevent an entire class of bugs: no function can accidentally change an enum value or corrupt a metric definition.",
       "personalExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "scraper/models.py",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/core/models.py",
         "language": "Python",
-        "codeSnippet": "@dataclass(frozen=True)\nclass Transaction:\n    \"\"\"One purchase/acquisition transaction for a company.\"\"\"\n\n    date: str\n    asset: str\n    quantity: int\n    price_usd: int\n    total_cost: int\n    cumulative_tokens: int\n    avg_cost_basis: int\n    source: str = \"\"\n    fingerprint: str = \"\"\n\n    def to_json_dict(self) -> dict:\n        result = {\n            \"date\": self.date,\n            \"asset\": self.asset,\n            \"quantity\": self.quantity,\n            \"priceUsd\": self.price_usd,\n            \"totalCost\": self.total_cost,\n            \"cumulativeTokens\": self.cumulative_tokens,\n            \"avgCostBasis\": self.avg_cost_basis,\n        }\n        if self.source:\n            result[\"source\"] = self.source\n        fp = self.fingerprint or f\"{self.date}:{self.asset}:{self.total_cost}\"\n        result[\"fingerprint\"] = fp\n        return result",
+        "codeSnippet": "class UserTier(models.IntegerChoices):\n    FREE = (0, \"free\")\n    RETAIL = (1, \"retail\")\n    INSTITUTION = (2, \"institution\")\n    ENTERPRISE = (3, \"enterprise\")\n\n\nclass MetricType(models.TextChoices):\n    POINT_IN_TIME = \"POINT_IN_TIME\"\n    PERIOD_OF_TIME = \"PERIOD_OF_TIME\"\n\n\nclass Granularity(models.TextChoices):\n    DAY = \"DAY\"\n    WEEK = \"WEEK\"\n    MONTH = \"MONTH\"\n    QUARTER = \"QUARTER\"\n    YEAR = \"YEAR\"\n\n\nclass DimensionTypes(models.TextChoices):\n    TOTAL = \"TOTAL\"\n    CHAIN = \"CHAIN\"\n    TOKEN = \"TOKEN\"\n    POOL = \"POOL\"\n    PRODUCT = \"PRODUCT\"\n    PROTOCOL = \"PROTOCOL\"\n    CATEGORY = \"CATEGORY\"\n\n\nclass Asset(models.Model):\n    artemis_id = models.TextField(unique=True)\n    symbol = models.TextField(null=True)\n\n    class Visibility(models.IntegerChoices):\n        NONE = 0\n        ALL = 1\n\n    visibility = models.IntegerField(\n        choices=Visibility.choices, default=Visibility.NONE\n    )",
         "annotations": {
-          "1": "@dataclass(frozen=True): the frozen=True flag makes all fields read-only after creation. Like locking a row in Excel.",
-          "2": "Transaction: represents one purchase event. Date, asset, quantity, price -- financial data that should never change.",
-          "5": "date: str -- the acquisition date. Once recorded, this should never be mutated.",
-          "7": "quantity: int -- how many tokens were purchased. Immutable prevents accidental double-counting.",
-          "9": "total_cost: int -- total dollar amount. Financial data that absolutely must not change after recording.",
-          "12": "source: str = '' -- optional source URL. Default empty string, but once set, cannot be changed.",
-          "13": "fingerprint: str = '' -- unique identifier for dedup. Generated from date:asset:totalCost.",
-          "27": "fingerprint auto-generated from date, asset, and total_cost if not provided. Ensures every transaction has a unique ID."
+          "1": "UserTier: fixed set of subscription levels. FREE=0, RETAIL=1, INSTITUTION=2, ENTERPRISE=3. Like Bloomberg's subscription tiers.",
+          "2": "IntegerChoices: each tier maps to an integer stored in the database. The string label ('free') is for display.",
+          "4": "INSTITUTION = (2, 'institution'): tier 2 with label. tier >= INSTITUTION is used for permission checks.",
+          "8": "MetricType: POINT_IN_TIME vs PERIOD_OF_TIME. A metric is either a snapshot (DAU) or cumulative (transaction volume).",
+          "13": "Granularity: DAY, WEEK, MONTH, QUARTER, YEAR. Fixed set of time intervals. You can't invent a 'FORTNIGHT' granularity.",
+          "21": "DimensionTypes: how metrics are sliced -- by chain, token, pool, category, etc. Database-enforced valid values.",
+          "30": "Asset model: each blockchain asset. The Visibility enum is nested INSIDE the Asset class.",
+          "34": "Visibility: NONE=0 (hidden) or ALL=1 (visible). Binary toggle enforced as an enum, not a free-form boolean.",
+          "37": "choices=Visibility.choices: Django enforces that only NONE or ALL can be stored. Invalid values are rejected."
         },
-        "explanation": "Every financial data object in the DAT Monitor is frozen -- once created, it cannot be modified. If you try `transaction.quantity = 500`, Python will raise a FrozenInstanceError. This prevents bugs where one part of the code accidentally changes data that another part depends on. It's the same reason you lock cells in Excel: protect critical data from accidental edits."
+        "explanation": "These enums are the Artemis backend's version of locked cells. UserTier can only be FREE, RETAIL, INSTITUTION, or ENTERPRISE -- you can't accidentally set it to 5 or 'premium.' MetricType can only be POINT_IN_TIME or PERIOD_OF_TIME. Granularity can only be DAY through YEAR. The database enforces these constraints, so even if code has a bug, invalid values are rejected at the persistence layer. This is defense in depth for data integrity."
       },
       "artemisExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "scraper/state_guard.py",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/catalog/metric.py",
         "language": "Python",
-        "codeSnippet": "def record_update(\n    update: ScrapedUpdate,\n    history: dict[str, HoldingRecord],\n    date: str,\n) -> dict[str, HoldingRecord]:\n    \"\"\"Return a new history dict with the update recorded.\n\n    Immutable pattern: original dict is not modified.\n    \"\"\"\n    key = f\"{update.ticker}:{update.token}\"\n    new_history = dict(history)\n\n    existing = history.get(key)\n    if existing:\n        new_seen = existing.seen_values | frozenset({update.new_value})\n    else:\n        new_seen = frozenset({update.new_value})\n\n    new_history[key] = HoldingRecord(\n        last_confirmed_value=update.new_value,\n        seen_values=new_seen,\n        last_update_date=date,\n    )\n\n    return new_history",
+        "codeSnippet": "class Metric:\n    def __init__(\n        self,\n        name,\n        description,\n        metric_type,\n        granularity,\n        dimension_type,\n        tags=None,\n        internal_data_source=None,\n        aggregation_type=None,\n        unit=None,\n        title=None,\n        methodology=None,\n    ):\n        self.name = name\n        self.title = title if title else name.replace(\"_\", \" \").title()\n        self.description = description\n        self.metric_type = metric_type\n        self.granularity = granularity\n        self.dimension_type = dimension_type\n        self.tags = tags\n        self.internal_data_source = (\n            internal_data_source\n            if internal_data_source\n            else MetricInternalDataProvider.CATALOG\n        )\n        self.aggregation_type = aggregation_type\n        self.unit = unit\n        self.methodology = methodology\n\n\n# DECLARE NEW METRICS HERE FOR DATA CATALOG\ncatalog_metrics = [\n    Metric(\n        name=MetricNames.MC,\n        description=\"Market Cap\",\n        metric_type=MetricType.POINT_IN_TIME,\n        granularity=Granularity.DAY,\n        dimension_type=DimensionTypes.TOTAL,\n        tags=[MetricTag.MARKET_DATA],\n        title=\"Market Cap\",\n    ),\n]",
         "annotations": {
-          "1": "record_update: takes the old history and returns a NEW history. Never modifies the input.",
-          "6": "Docstring explicitly states: 'original dict is not modified.' This is a contract.",
-          "8": "Immutable pattern: the function documents its immutability guarantee.",
-          "11": "new_history = dict(history): creates a COPY. The original dict is untouched.",
-          "15": "frozenset union: existing.seen_values | {new value} creates a NEW frozenset, doesn't modify the old one.",
-          "19": "HoldingRecord is also frozen -- creating a new one instead of modifying the old one.",
-          "24": "return new_history: the caller gets a new dict. They can compare old vs new if needed."
+          "1": "Metric class: defines what a metric IS. Name, type, granularity, dimension -- set once in code, never changed at runtime.",
+          "4": "name: from the MetricNames enum. You can't create a Metric with an undefined name.",
+          "6": "metric_type: POINT_IN_TIME or PERIOD_OF_TIME. Constrained by the MetricType enum from models.py.",
+          "7": "granularity: DAY, WEEK, etc. Constrained by the Granularity enum. Together with metric_type, defines the data shape.",
+          "16": "self.name = name: assigned once in __init__. There's no setter method to change it later.",
+          "23": "Default data source: if none specified, defaults to CATALOG. Convention over configuration.",
+          "33": "catalog_metrics: the master list of all metrics. Defined as code, not database records -- changes require a code review.",
+          "35": "Metric(name=MetricNames.MC, ...): Market Cap metric. Every field uses enum values, not raw strings.",
+          "38": "metric_type=MetricType.POINT_IN_TIME: Market Cap is a snapshot (what it is now), not a cumulative total.",
+          "39": "granularity=Granularity.DAY: measured daily. dimension_type=DimensionTypes.TOTAL: no further breakdown."
         },
-        "explanation": "This function demonstrates the immutable pattern in action. Instead of modifying the existing history dict, it creates a complete copy, makes changes to the copy, and returns the new version. The original history is never touched. This makes the function safe to call in any context -- even if something goes wrong, the original data is preserved."
+        "explanation": "The Metric class is the Artemis data catalog's definition of 'what we measure and how.' Each metric's properties (name, type, granularity) are set once when the catalog_metrics list is defined and never modified at runtime. New metrics require adding code and going through code review -- you can't accidentally create a metric with the wrong type. The enum constraints (MetricNames, MetricType, Granularity) ensure every metric has valid, consistent configuration. This is immutability through design: not frozen dataclasses, but a pattern where definitions live in code and changes require deliberate action."
       },
       "analogy": {
-        "financeConcept": "Locked cells in Excel: protect formulas and historical data from accidental edits",
-        "techConcept": "Frozen dataclasses: prevent code from accidentally modifying financial records after creation",
-        "explanation": "Both protect data integrity. In Excel, you lock cells so a clumsy keystroke doesn't overwrite a formula. In Python, you freeze dataclasses so no function can accidentally change a transaction record. The test for record_update even verifies this: 'test_returns_new_dict_original_unmodified' proves the original data is untouched."
+        "financeConcept": "Chart of accounts: fixed set of valid account types (ASSET, LIABILITY, EQUITY, REVENUE, EXPENSE) that constrain every journal entry",
+        "techConcept": "Enum-constrained models: fixed sets of valid values (UserTier, MetricType, Granularity) that constrain every database record",
+        "explanation": "Both use predefined categories to prevent invalid data. In accounting, you can't book a transaction to a nonexistent account type -- the chart of accounts is the source of truth. In the Artemis backend, you can't create a metric with an invalid type -- the enum is the source of truth. Both are defined once, rarely changed, and enforced at the data layer."
       },
-      "reflection": "The test_state_guard.py file includes a test called 'test_returns_new_dict_original_unmodified.' Why would a developer write a test specifically to verify that the original data wasn't changed? What bug would this catch?"
+      "reflection": "The Artemis backend defines UserTier as IntegerChoices with values 0-3. The comparison `tier >= UserTier.INSTITUTION` is used to check if a user has institution-level access or higher. Why use integers instead of strings for tier levels? Think about how numeric ordering enables simple comparison logic for permission checks."
     },
     {
       "id": "7.6",
       "title": "CI/CD: The Automated Compliance Department",
-      "content": "In finance, every trade goes through compliance checks before execution. You don't manually verify each trade -- the compliance system runs automatically. **CI/CD** (Continuous Integration / Continuous Deployment) is the same concept for code: automated checks that run on every change to ensure nothing is broken before it reaches production.\n\nYour Artemis dbt project has a CI pipeline that automatically compiles every dbt model when code is pushed. If a model has a syntax error, references a non-existent table, or breaks a dependency, the pipeline catches it before it reaches production.\n\nThis is your automated compliance department -- it never sleeps, never gets tired, and blocks every bad change.",
+      "content": "In finance, every trade goes through compliance checks before execution. You don't manually verify each trade -- the compliance system runs automatically. **CI/CD** (Continuous Integration / Continuous Deployment) is the same concept for code: automated checks that run on every change to ensure nothing is broken before it reaches production.\n\nThe Artemis dbt project has a CI pipeline that automatically compiles every dbt model when code is pushed. If a model has a syntax error, references a non-existent table, or breaks a dependency, the pipeline catches it before it reaches production.\n\nThis is the automated compliance department -- it never sleeps, never gets tired, and blocks every bad change.",
       "personalExample": {
         "repoName": "artemis-dbt",
         "filePath": ".github/workflows/compile.yml",
@@ -258,7 +266,7 @@
         "techConcept": "CI/CD pipeline: automated checks that block code changes violating compilation, tests, or linting rules",
         "explanation": "Both are automated gatekeepers. A compliance system says 'this trade exceeds your position limit -- blocked.' A CI pipeline says 'this code has a syntax error -- blocked.' Neither requires human intervention for routine checks. Both escalate to humans only when something unusual happens."
       },
-      "deepDive": "### The CI/CD Pipeline Stages\n\nA full CI/CD pipeline typically has these stages:\n\n1. **Lint** -- Check code style and formatting (like spell-checking a report)\n2. **Compile** -- Verify the code can be built without errors (like checking formulas in a spreadsheet)\n3. **Test** -- Run automated tests to verify correctness (like reconciling totals)\n4. **Deploy** -- Push to production if all checks pass (like executing a trade after compliance clears it)\n\nThe Artemis dbt pipeline runs stages 1-2 (lint + compile). Your DAT Monitor runs stage 3 (tests via `pytest`). A fully mature pipeline runs all four stages automatically.\n\nThe key insight: CI/CD is NOT about deployment speed. It's about **confidence**. You can deploy frequently because automated checks catch mistakes that humans would miss.",
+      "deepDive": "### The CI/CD Pipeline Stages\n\nA full CI/CD pipeline typically has these stages:\n\n1. **Lint** -- Check code style and formatting (like spell-checking a report)\n2. **Compile** -- Verify the code can be built without errors (like checking formulas in a spreadsheet)\n3. **Test** -- Run automated tests to verify correctness (like reconciling totals)\n4. **Deploy** -- Push to production if all checks pass (like executing a trade after compliance clears it)\n\nThe Artemis dbt pipeline runs stages 1-2 (lint + compile). The Artemis backend runs stage 3 (tests via `pytest`). A fully mature pipeline runs all four stages automatically.\n\nThe key insight: CI/CD is NOT about deployment speed. It's about **confidence**. You can deploy frequently because automated checks catch mistakes that humans would miss.",
       "reflection": "The compile workflow uses 'cancel-in-progress: true' to cancel older runs when new code is pushed. Why is this a good pattern? What would happen if you pushed 5 commits in 10 minutes and all 5 CI runs completed?"
     },
     {
@@ -308,69 +316,73 @@
     {
       "id": "7.8",
       "title": "Technical Debt: The High-Interest Loan in Your Codebase",
-      "content": "Your bible.md says it best: 'Technical debt is a high-interest loan that eventually bankrupts a project.' Let's make this concrete with real examples from your own code.\n\nTechnical debt isn't always bad code -- sometimes it's a deliberate shortcut taken under time pressure, with a plan to fix it later. The problem is when 'later' never comes, and the shortcuts accumulate interest: bugs, slow development, and fragile systems.\n\nLet's look at patterns in your code that demonstrate both technical debt awareness and how to manage it.",
+      "content": "Technical debt is a high-interest loan that eventually bankrupts a project. Let's make this concrete with real examples from the Artemis backend.\n\nTechnical debt isn't always bad code -- sometimes it's a deliberate shortcut taken under time pressure, with a plan to fix it later. The problem is when 'later' never comes, and the shortcuts accumulate interest: bugs, slow development, and fragile systems.\n\nThe Artemis backend has visible technical debt marked with TODO comments -- honest markers that say 'we know this needs fixing.' Let's look at patterns that demonstrate both the debt and the awareness to manage it.",
       "personalExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "js/config.example.js",
-        "language": "JavaScript",
-        "codeSnippet": "/**\n * API key configuration template.\n * Copy this file to config.js and replace with your actual keys.\n * config.js is gitignored.\n */\nexport const ARTEMIS_API_KEY = 'YOUR_KEY_HERE';\n\n// Optional: Claude API key for AI-powered filing summaries\n// Get your key at https://console.anthropic.com/\nexport const CLAUDE_API_KEY = '';\nexport const CLAUDE_API_ENDPOINT = 'https://api.anthropic.com/v1/messages';",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/core/models.py",
+        "language": "Python",
+        "codeSnippet": "class StytchUser(ReprMixin, models.Model):\n    stytch_user_id = models.TextField(unique=True, db_index=True)\n    stytch_email = models.TextField(unique=True, null=True, db_index=True)\n    team = models.ForeignKey(Team, on_delete=models.CASCADE, null=True)\n\n    # TODO: rename to api_key\n    artemis_sheets_api_key = models.TextField(unique=True, db_index=True)\n\n    # TODO: deprecate in favor of tier\n    valid_sheets_key = models.BooleanField(default=False)\n\n    tier_integer = models.IntegerField(\n        choices=UserTier.choices, default=UserTier.FREE, db_column=\"tier\"\n    )  # TODO: remove default\n    datetime_created = models.DateTimeField(auto_now_add=True)\n    first_name = models.CharField(max_length=255, null=True)\n    last_name = models.CharField(max_length=255, null=True)",
         "annotations": {
-          "1": "config.example.js: a TEMPLATE file. The real config.js is gitignored and never committed.",
-          "3": "Copy this file to config.js: instructions for setup. config.js has real keys; this file has placeholders.",
-          "4": "config.js is gitignored: the real keys are never pushed to GitHub. This prevents credential leaks.",
-          "6": "ARTEMIS_API_KEY = 'YOUR_KEY_HERE': placeholder value. Obvious that it needs replacement.",
-          "10": "CLAUDE_API_KEY = '': empty by default. Optional feature that only works when configured.",
-          "11": "API endpoint hardcoded: technically this could change, but it's stable enough to embed."
+          "1": "StytchUser: the user model for the Artemis backend. Every field tells a story of product evolution.",
+          "6": "TODO: rename to api_key -- the field is called 'artemis_sheets_api_key' because it originally only worked with Google Sheets.",
+          "7": "The API key field name is legacy debt: it's used for ALL API access now, not just Sheets. Renaming requires a database migration.",
+          "9": "TODO: deprecate valid_sheets_key -- this boolean is redundant now that tier_integer exists. But removing it requires updating all code that reads it.",
+          "10": "valid_sheets_key: a boolean flag that should be derived from tier. Two sources of truth = potential inconsistency.",
+          "12": "tier_integer with db_column='tier': the Python field name differs from the database column name. Another migration artifact.",
+          "13": "TODO: remove default -- UserTier.FREE shouldn't be the default, but changing it requires updating all user creation flows.",
+          "14": "Three TODOs in 17 lines: this model has accumulated debt from product pivots (Sheets-only -> full API -> tiered subscriptions)."
         },
-        "explanation": "This config pattern demonstrates security awareness but also illustrates a form of technical debt. The API key lives in a client-side JavaScript file -- meaning anyone who opens the browser DevTools can see it. Your DCF calculator solved this with a serverless proxy. The DAT Monitor uses the simpler config.js approach because it's a personal project, not a public-facing product. Knowing when this tradeoff is acceptable is part of engineering judgment."
+        "explanation": "This model is a museum of product evolution. The field 'artemis_sheets_api_key' was named when it only worked for Google Sheets -- now it's the universal API key. The 'valid_sheets_key' boolean is redundant since tier_integer was added. The default of UserTier.FREE should be removed. Each TODO represents a shortcut that made sense at the time (ship the feature, migrate later) but has accumulated interest: every new developer reads these field names and gets confused, every new feature must account for both valid_sheets_key AND tier_integer."
       },
       "artemisExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "js/services/api.js",
-        "language": "JavaScript",
-        "codeSnippet": "async function _fetchWithFallback(fetchers, onSuccess) {\n    for (const { fn, label } of fetchers) {\n        try {\n            const result = await fn();\n            if (result !== null) {\n                if (onSuccess) onSuccess(result);\n                return result;\n            }\n        } catch (err) {\n            console.warn(`${label}:`, err.message);\n        }\n    }\n    return null;\n}\n\nexport async function fetchPrice(token) {\n    const cached = getCached(token);\n    if (cached !== null) return cached;\n\n    return _fetchWithFallback([\n        { fn: () => fetchArtemisPrice(token), label: `Artemis API failed for ${token}` },\n        { fn: () => fetchCoinGeckoPrice(token), label: `CoinGecko API failed for ${token}` },\n    ], price => setCache(token, price));\n}",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/core/views/checkout.py",
+        "language": "Python",
+        "codeSnippet": "class CreateCheckoutSessionView(View):\n    def post(self, request):\n        try:\n            stytch_user = stytch_helpers.authenticate(request)\n        except stytch_helpers.AuthError as e:\n            logger.warning(str(e))\n            return JsonResponse({}, status=401)\n        except Exception as e:\n            logger.exception(str(e))\n            return JsonResponse({}, status=500)\n        try:\n            body = json.loads(request.body) if request.body else {}\n            tier = body.get(\"tier\")\n        except Exception:\n            logger.exception(\"warning\")\n            tier = None\n\n        # TODO: remove old_institution / default after we migrate to new price tiers\n        price = settings.STRIPE_PRICE_IDS.get(\n            tier, settings.DEPRECATED_STRIPE_INSTITUTION_PRICE\n        )\n        if not tier:\n            tier = \"institution\"\n\n        success_url = f\"{settings.FRONT_END_BASE_URL}/pricing?paymentSuccess=true\"\n        session = stripe.checkout.Session.create(\n            line_items=[{\"price\": price, \"quantity\": 1}],\n            mode=\"subscription\",\n            success_url=success_url,\n            cancel_url=f\"{settings.FRONT_END_BASE_URL}/pricing\",\n            metadata={STYTCH_USER_ID_KEY: stytch_user.stytch_user_id},\n            subscription_data={\"metadata\": {\"tier\": tier}},\n            api_key=stripe_api_key,\n            allow_promotion_codes=True,\n        )",
         "annotations": {
-          "1": "_fetchWithFallback: a generic function that tries multiple data sources in order. Reusable pattern.",
-          "2": "for...of loop over fetchers: tries each data source sequentially until one succeeds.",
-          "3": "try block: if a fetcher throws, catch it and try the next one. Graceful degradation.",
-          "5": "result !== null: a successful response. Call onSuccess callback and return immediately.",
-          "9": "console.warn: log the failure but don't crash. The next fetcher gets a chance.",
-          "12": "return null: only if ALL fetchers fail. The caller handles the null case.",
-          "16": "fetchPrice: check cache first, then try Artemis, then CoinGecko. Three-layer resilience.",
-          "20": "Fallback chain defined as an array: easy to add or reorder data sources without restructuring code."
+          "1": "CreateCheckoutSessionView: creates a Stripe payment session. This is the payment flow for new subscriptions.",
+          "3": "Auth check first: verify the user is logged in before processing payment. Different auth system (Stytch) than API auth.",
+          "8": "Broad except Exception: catches everything. This is defensive but hides specific failure modes.",
+          "14": "except Exception with logger.exception('warning'): the log message 'warning' is unhelpful. What warning? About what?",
+          "18": "TODO: remove old_institution / default -- DEPRECATED_STRIPE_INSTITUTION_PRICE is a legacy price ID still in use.",
+          "20": "settings.DEPRECATED_STRIPE_INSTITUTION_PRICE: the setting name literally says DEPRECATED but it's still the fallback.",
+          "22": "if not tier: tier = 'institution' -- hardcoded default. If the frontend doesn't send a tier, assume institution.",
+          "26": "The Stripe integration itself is clean: create session, set line items, handle metadata. The debt is in the tier logic."
         },
-        "explanation": "This is the API fallback chain pattern from the DAT Monitor CLAUDE.md: 'Artemis -> CoinGecko -> null (never silent failure).' It's a well-designed resilience pattern -- if Artemis is down, CoinGecko takes over. If both fail, null is returned (not undefined, not a crash). Each failure is logged with a descriptive label. This is what 'Fail Loudly, recover gracefully' looks like in practice."
+        "explanation": "This checkout view has visible technical debt from a pricing tier migration. The old institution price is explicitly called DEPRECATED_STRIPE_INSTITUTION_PRICE in the settings, but it's still the default fallback. The TODO says 'remove after we migrate to new price tiers' -- meaning the new tier system was added but the old one wasn't fully removed. The debt compounds: every new tier change must account for the legacy fallback, the hardcoded 'institution' default, and the deprecated price ID. This is a textbook example of 'we'll clean this up later' becoming permanent."
       },
       "analogy": {
-        "financeConcept": "Technical debt = deferred maintenance. Like a bridge that 'works fine' but hasn't been inspected in years.",
-        "techConcept": "Client-side API keys = known risk accepted for simplicity. Like an unlocked office door in a secure building.",
-        "explanation": "Both involve conscious tradeoffs between security/quality and speed/simplicity. The key is being aware of the debt and having a plan. Your bible.md's philosophy -- 'every shortcut becomes someone else's burden' -- is the antidote to runaway technical debt. The config.example.js pattern is manageable debt (personal project, gitignored keys). Exposing production API keys in public code would be unmanageable debt."
+        "financeConcept": "Technical debt = deferred maintenance. Like a trading system that still supports a deprecated order format because 'some clients might still use it.'",
+        "techConcept": "DEPRECATED_STRIPE_INSTITUTION_PRICE still in production code. The old pricing model persists as a fallback because migration hasn't been completed.",
+        "explanation": "Both involve conscious tradeoffs between maintenance and forward progress. The Artemis team knew the old price tier was deprecated (they named the setting DEPRECATED_) but kept it as a fallback during the migration. Like a trading desk that supports an old order format alongside the new one: it works, but every change is harder because you maintain two systems. The TODO comments are honest markers of the debt -- the first step to paying it down is knowing where it is."
       },
-      "reflection": "Your DAT Monitor uses client-side API keys (config.js in the browser), while your DCF calculator uses a serverless proxy. Both are your projects. What factors should determine which approach to use? Consider: is it public-facing? Is the API key free or paid? How sensitive is the data?"
+      "reflection": "The Artemis backend has 30+ TODO comments across its codebase. Some are years old. Is it better to have TODO comments marking known debt, or to have clean code that hides the debt? Think about a new developer joining the team -- which codebase would they rather work in, and which would lead to fewer bugs?"
     }
   ],
   "quiz": [
     {
+      "type": "multiple-choice",
       "id": 1,
-      "question": "In the DCF calculator's serverless proxy, why is the API key read from process.env.ARTEMIS_API_KEY instead of hardcoded in the code?",
+      "question": "In the Artemis backend's view_decorators.py, what is the purpose of the authenticate_restrict_anonymous decorator?",
       "options": [
-        "It makes the code run faster",
-        "Environment variables keep secrets out of source code; the key is stored in Vercel's secrets, not in the git repository",
-        "process.env is a newer JavaScript feature",
-        "Hardcoded keys would cause TypeScript errors"
+        "It blocks all anonymous users completely",
+        "It runs auth_client.authenticate() with allow_anonymous='restrict', requiring webtokens or plugin client headers for anonymous access",
+        "It restricts the view to only whitelisted email addresses",
+        "It limits the number of requests an anonymous user can make"
       ],
       "correctAnswer": 1,
-      "explanation": "Environment variables separate secrets from code. If the API key were hardcoded, anyone with access to the git repository would see it. By using process.env, the key is stored in Vercel's secret management (never committed to git) and injected at runtime. This is a fundamental security practice -- like keeping passwords in a vault, not on sticky notes.",
+      "explanation": "authenticate_restrict_anonymous calls auth_client.authenticate(request, allow_anonymous='restrict'). This doesn't block anonymous users entirely -- it requires them to have a valid webtoken (JWT) or a recognized plugin client header (Excel/Google Sheets). It's a middle ground between fully open (allow_anonymous) and completely locked (block_anonymous).",
       "explanationsPerOption": [
-        "Performance is not the reason. Reading from process.env vs hardcoding has negligible speed difference.",
-        "Correct! Environment variables keep secrets out of version control. The key lives in Vercel's secret store, not in the codebase. If the repo were public, the key would still be safe.",
-        "process.env has been available in Node.js for decades. The choice is about security architecture, not language features.",
-        "TypeScript wouldn't error on a hardcoded string. The decision is about security, not type safety."
+        "That would be authenticate_block_anonymous, which passes allow_anonymous=False. The 'restrict' variant allows some anonymous access with conditions.",
+        "Correct! The 'restrict' mode checks for webtokens or plugin client headers. It's stricter than allow_anonymous (which lets anyone through) but more permissive than block_anonymous (which requires an API key).",
+        "Email whitelist checking happens inside auth_client.authenticate(), not at the decorator level. The decorator controls the auth policy, not the specific check.",
+        "Rate limiting is handled by a separate system (increment_plugin_call_counter), not by the decorator itself."
       ],
       "difficulty": "easy",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 2,
       "question": "What does the InstrumentationMiddleware in the Artemis backend measure?",
       "codeSnippet": "start = time.time()\nresponse = self.get_response(request)\nend = time.time()\nstatsd.histogram(\"http.latency_ms\", (end - start) * 1000, tags=[...])",
@@ -392,67 +404,71 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 3,
-      "question": "In the DAT Monitor's _sec_request function, why does it use exponential backoff (time.sleep(2 ** attempt)) instead of a fixed delay?",
+      "question": "The Artemis backend has a hierarchy: ArtemisException -> ArtemisClientError -> AssetNotFoundException. Why use an inheritance hierarchy instead of a single exception type with different messages?",
       "options": [
-        "It's a Python requirement for network calls",
-        "Exponential backoff gives an overloaded server progressively more time to recover, preventing a 'thundering herd' of retries",
-        "It makes the code easier to read",
-        "Fixed delays are not supported in Python's time module"
+        "It's a Python requirement for custom exceptions",
+        "The hierarchy lets code catch exceptions at different levels of specificity -- catch all client errors (ArtemisClientError) or just asset-not-found (AssetNotFoundException)",
+        "It makes the code look more professional",
+        "Each exception type runs faster than a generic exception"
       ],
       "correctAnswer": 1,
-      "explanation": "When a server returns 503 (overloaded), retrying immediately or at fixed intervals can make the problem worse -- like all cars trying to merge at the same time. Exponential backoff (1s, 2s, 4s) spreads out retry attempts, giving the server progressively more breathing room. This is a standard pattern in distributed systems.",
+      "explanation": "Exception hierarchies enable granular error handling. A middleware can catch ArtemisException to handle ALL errors uniformly (logging, metrics). A view can catch ArtemisClientError to handle all 4xx errors. A specific handler can catch AssetNotFoundException to provide a custom 'did you mean?' suggestion. Each level gives the catcher more precision.",
       "explanationsPerOption": [
-        "There's no Python requirement for backoff. You could use any delay strategy -- the choice is about system design.",
-        "Correct! If 1000 clients all retry after exactly 1 second, the server gets hit with 1000 simultaneous retries -- worse than the original load. Exponential backoff (1s, 2s, 4s) spreads retries over time, reducing peak load on the recovering server.",
-        "Exponential backoff is actually slightly more complex than a fixed delay. The benefit is in system behavior, not readability.",
-        "time.sleep() accepts any numeric value. Fixed delays absolutely work in Python -- they're just a worse strategy for overloaded servers."
+        "Python doesn't require exception hierarchies. You can use a single Exception class for everything -- the hierarchy is a design choice for better error handling.",
+        "Correct! With a hierarchy, `except ArtemisClientError` catches AssetNotFoundException, MetricNotFoundException, and NotArtemisProUserException all at once. But `except AssetNotFoundException` only catches that specific case. This lets different parts of the code handle errors at the right level of specificity.",
+        "Code professionalism is subjective. The real benefit is functional: different exception types carry different status codes (404, 403, 429) and enable different handling strategies.",
+        "Exception type has negligible performance impact. The benefit is in code organization and error handling precision."
       ],
       "difficulty": "easy",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 4,
-      "question": "What does @dataclass(frozen=True) do in the DAT Monitor's Transaction class, and why is it important for financial data?",
+      "question": "In the Artemis backend's test_view_decorators.py, what does `mock_view = authenticate_restrict_anonymous(lambda *args, **kwargs: \"ok\")` accomplish?",
       "options": [
-        "It makes the class faster by freezing it in memory",
-        "It prevents any field from being modified after the object is created, ensuring financial records can't be accidentally altered",
-        "It stores the data in a frozen (compressed) format to save disk space",
-        "It freezes the class definition so no new methods can be added"
+        "It creates a production-ready view for the Artemis API",
+        "It wraps a minimal lambda function with the auth decorator, isolating the auth logic for testing without needing a real Django view",
+        "It mocks the entire authentication system to always return 'ok'",
+        "It creates a test double that bypasses authentication"
       ],
       "correctAnswer": 1,
-      "explanation": "frozen=True makes all fields read-only after initialization. Attempting to change a field (e.g., transaction.quantity = 500) raises a FrozenInstanceError. This is critical for financial data because transaction records should be immutable once created -- just like journal entries in accounting can't be edited, only reversed with new entries.",
+      "explanation": "The lambda function is the simplest possible 'view' -- it just returns 'ok'. By wrapping it with authenticate_restrict_anonymous, the test can focus purely on whether the auth decorator correctly accepts or rejects requests. If auth passes, the lambda returns 'ok'. If auth fails, an exception is raised before the lambda runs. This isolates the auth logic from any view complexity.",
       "explanationsPerOption": [
-        "Frozen doesn't affect performance -- it adds a slight overhead for the immutability check. The benefit is data integrity.",
-        "Correct! frozen=True prevents post-creation mutation. If any code tries transaction.quantity = 500, Python raises FrozenInstanceError. This guarantees that financial records (dates, amounts, quantities) can't be accidentally changed by any code path.",
-        "Frozen has nothing to do with data compression. It's about preventing mutation, not reducing storage.",
-        "Frozen applies to instances (data), not the class definition (methods). You can still add methods to the class."
+        "This is a test utility, not a production view. The lambda is intentionally trivial -- it exists only to test the decorator.",
+        "Correct! The lambda is a 'do-nothing' view that returns 'ok'. The test wraps it with the real auth decorator, then sends requests with valid/invalid credentials to verify the decorator's behavior. If mock_view returns 'ok', auth passed. If it raises an exception, auth blocked the request.",
+        "The lambda doesn't mock authentication -- the REAL authenticate_restrict_anonymous decorator runs. The lambda is the view being protected, not the auth system.",
+        "The decorator is NOT bypassed. It runs fully -- that's the whole point. The test verifies that the decorator correctly blocks invalid requests and allows valid ones."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 5,
-      "question": "The test_totals_match_sum_of_tokens test checks that data.json totals equal the sum of individual company tokens. What financial concept does this directly implement?",
-      "codeSnippet": "expected = sum(c.get(\"tokens\", 0) for c in company_list)\nactual = data[\"totals\"].get(token_group, 0)\nassert actual == expected",
+      "question": "The test_data_route.py test verifies that missing data returns `None` instead of `0` in the API response. Why is this distinction critical for financial data?",
+      "codeSnippet": "{\"date\": \"2023-04-03\", \"val\": None}",
       "options": [
-        "Net present value calculation",
-        "Balance sheet reconciliation -- verifying that stated totals match the sum of their parts",
-        "Moving average calculation",
-        "Monte Carlo simulation"
+        "None is easier to parse than 0 in JavaScript",
+        "In financial data, 'no data recorded' (None/null) and 'the value is zero' (0) have completely different meanings -- conflating them leads to incorrect analysis",
+        "None saves storage space compared to 0",
+        "It's a Django convention with no practical impact"
       ],
       "correctAnswer": 1,
-      "explanation": "This test is literally reconciliation: it sums all individual company token counts and compares the result to the stated total. If they don't match, something is wrong -- either a company was updated without adjusting the total, or the total was manually edited incorrectly. This is the same check an auditor performs: do the subtotals add up to the grand total?",
+      "explanation": "If a blockchain had zero daily active users, that's meaningful data (DAU = 0). If no data was recorded for that date, that's missing data (DAU = null). Treating missing data as zero would make it look like the blockchain had no activity, which could trigger false alerts or skew averages downward. This is the same reason financial databases distinguish between 'no trade' and 'trade at $0.'",
       "explanationsPerOption": [
-        "NPV involves discounting cash flows. This test is about verifying that totals match sums -- pure reconciliation.",
-        "Correct! This is textbook reconciliation. The 'actual' total should exactly equal the 'expected' sum of parts. Any mismatch indicates a data integrity issue -- exactly what balance sheet reconciliation catches in accounting.",
-        "Moving averages smooth time series data. This test verifies a point-in-time sum, not a time series calculation.",
-        "Monte Carlo involves random sampling. This is a deterministic check: does A equal B?"
+        "Both null and 0 are trivially parsed in JavaScript. The distinction is about data semantics, not parsing convenience.",
+        "Correct! A DAU of 0 means 'we measured and found zero users.' A DAU of null means 'we didn't measure.' Averaging [100, 150, 0] gives 83.3. Averaging [100, 150] (ignoring null) gives 125. The difference is huge. Financial data must distinguish between 'known zero' and 'unknown.'",
+        "Storage difference between None and 0 is negligible. The distinction is about data accuracy and analysis correctness.",
+        "This is not a Django convention -- it's a deliberate data integrity choice. The test explicitly checks for None to prevent regressions."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 6,
       "question": "The Artemis backend middleware stack has 15 layers. Why does InstrumentationMiddleware go FIRST and LoggingMiddleware go LAST?",
       "options": [
@@ -473,6 +489,7 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 7,
       "question": "In the Dockerfile, why is requirements.txt copied BEFORE the rest of the code (COPY requirements.txt vs COPY . .)?",
       "options": [
@@ -493,6 +510,7 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 8,
       "question": "The Artemis backend Dockerfile uses SECRET_KEY=fake during the build step. Why not use the real secret key?",
       "codeSnippet": "RUN DJANGO_SETTINGS_MODULE=artemis.settings_prod SECRET_KEY=fake \\\n    DD_API_KEY=fake DD_APP_KEY=fake WEBTOKEN_JWT_SECRET=fake \\\n    python manage.py collectstatic --no-input",
@@ -514,27 +532,29 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 9,
-      "question": "The DAT Monitor's _fetchWithFallback function tries Artemis first, then CoinGecko, and returns null if both fail. Why does it return null instead of throwing an error?",
-      "codeSnippet": "return _fetchWithFallback([\n    { fn: () => fetchArtemisPrice(token), label: `Artemis API failed` },\n    { fn: () => fetchCoinGeckoPrice(token), label: `CoinGecko API failed` },\n], price => setCache(token, price));",
+      "question": "The Artemis backend's StytchUser model has a field called 'artemis_sheets_api_key' with a TODO comment saying 'rename to api_key.' Why is this rename technically difficult even though it's conceptually simple?",
+      "codeSnippet": "# TODO: rename to api_key\nartemis_sheets_api_key = models.TextField(unique=True, db_index=True)",
       "options": [
-        "JavaScript doesn't support throwing errors in async functions",
-        "Null signals 'data unavailable' to the caller, allowing the dashboard to display partial data with missing prices rather than crashing entirely",
-        "The function forgot to throw an error -- this is a bug",
-        "Returning null is faster than throwing an error"
+        "Python doesn't allow renaming class attributes",
+        "Renaming requires a database migration, updating all code that references the old name, and coordinating the deploy so the database column rename and code changes go live simultaneously",
+        "The name is hardcoded in Stripe's systems and can't be changed",
+        "It would break the admin interface styling"
       ],
       "correctAnswer": 1,
-      "explanation": "Price data being temporarily unavailable is a known possibility -- APIs go down, rate limits are hit. Returning null (instead of crashing) allows the dashboard to show 'N/A' for prices while still displaying all other data (company names, token holdings, etc.). Each individual failure IS logged (console.warn), so the team can investigate. This is 'fail loudly but recover gracefully.'",
+      "explanation": "This is a classic example of technical debt interest. The field name exists in: the Python model, the database column, every query that references it, the test suite, the Stytch auth integration, the Sheets plugin, API documentation, and possibly external clients. Renaming it means: write a Django migration to rename the DB column, update every Python reference, update every test, update API documentation, and deploy the migration + code changes atomically. A 'simple rename' touches 20+ files and requires careful coordination.",
       "explanationsPerOption": [
-        "JavaScript fully supports throwing errors in async functions. The choice to return null is deliberate design, not a limitation.",
-        "Correct! A crashed dashboard shows nothing. A dashboard with some N/A prices still shows most of the data. The fallback chain logs each failure (console.warn) so issues are visible, but the user experience degrades gracefully instead of catastrophically.",
-        "This is not a bug -- it's documented behavior. The CLAUDE.md explicitly says 'API fallback chain: Artemis -> CoinGecko -> null (never silent failure).' The null return is intentional.",
-        "Performance is not the consideration. The choice is about user experience: partial data is better than a crash."
+        "Python fully supports renaming attributes. The difficulty is in the database and all the code that references the old name.",
+        "Correct! Database column renames require migrations, and every piece of code that references 'artemis_sheets_api_key' must be updated simultaneously. If you rename the Python field but forget the migration, the app crashes. If you rename the column but not the code, same result. This coordination cost is why 'simple' renames accumulate as debt.",
+        "Stripe doesn't store this field name. The field is internal to the Artemis database. The difficulty is in the Artemis codebase itself.",
+        "Admin interface styling is trivially fixable. The real blocker is database migration and cross-codebase coordination."
       ],
       "difficulty": "hard",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 10,
       "question": "The Artemis backend auth system has multiple tiers: WHITELISTED, SUBSCRIPTION_STRIPE, ANONYMOUS_SHEETS, ANONYMOUS_WEBTOKEN, STYTCH_USER, and ANONYMOUS. Why have multiple tiers instead of just 'authenticated' or 'not authenticated'?",
       "options": [
@@ -553,6 +573,33 @@
       ],
       "difficulty": "hard",
       "source": "artemis"
+    },
+    {
+      "type": "free-response",
+      "id": 11,
+      "question": "Describe three common web security vulnerabilities and explain how each one works. For each vulnerability, give an example of how it could affect a financial application like the Artemis backend.",
+      "modelAnswer": "Three common web security vulnerabilities are Cross-Site Scripting (XSS), SQL Injection, and Cross-Site Request Forgery (CSRF). XSS occurs when an attacker injects malicious JavaScript into a web page that other users view. For example, if the Artemis frontend's asset search field did not sanitize user input, an attacker could enter a script tag instead of a ticker symbol. When other users view that page, the script executes in their browser, potentially stealing their session cookies or API keys stored in localStorage. The defense is input sanitization and Content Security Policy headers. SQL Injection occurs when user input is inserted directly into a database query without parameterization. If the Artemis backend built SQL queries by concatenating user-provided ticker symbols directly into the query string, an attacker could input something like \"PYPL'; DROP TABLE users; --\" to delete the users table. The defense is parameterized queries (which Django's ORM provides by default). CSRF occurs when a malicious website tricks a user's browser into making an authenticated request to a different site. If a user is logged into the Artemis admin panel and visits a malicious page, that page could submit a hidden form to the Artemis backend to change settings or delete data, using the user's existing session cookie. The defense is CSRF tokens (Django's CsrfViewMiddleware) that verify the request originated from the legitimate site.",
+      "hints": ["Think about what happens when user input is not validated", "Consider how the browser's trust model can be exploited"],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 12,
+      "question": "Explain the difference between authentication and authorization. Using the Artemis backend's auth system as an example, describe how a single request goes through both processes and why separating them matters.",
+      "modelAnswer": "Authentication answers the question 'Who are you?' -- it verifies the identity of the requester. Authorization answers 'What are you allowed to do?' -- it determines what resources and actions the authenticated identity can access. In the Artemis backend, these two processes happen in sequence. First, the authenticate() function in auth_client.py identifies the user: it checks for an API key (programmatic client), then an email address (browser user or plugin), then falls back to anonymous. This is authentication -- establishing identity. The function returns a subscription tier string like SUBSCRIPTION_STRIPE or ANONYMOUS_SHEETS. Then, downstream code uses that tier for authorization decisions: WHITELISTED users can access all endpoints with no rate limits, SUBSCRIPTION_STRIPE users get premium data access, and ANONYMOUS_SHEETS users are limited to a monthly call quota (PLUGIN_MONTHLY_CALL_LIMIT). The view decorators (authenticate_allow_anonymous vs authenticate_block_anonymous) enforce authorization at the endpoint level -- some endpoints allow anonymous access, others require a paid subscription. Separating these concerns matters because the same identity can have different permissions in different contexts (a SUBSCRIPTION_STRIPE user might have read access to charts but not admin access to user management), and the authorization rules can change independently of the authentication mechanism.",
+      "hints": ["Think about the waterfall in authenticate(): API key -> email -> anonymous", "Consider how the returned tier string is used downstream"],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 13,
+      "question": "Explain why input validation matters in web applications. Describe at least two different layers where validation should occur and give a concrete example of what could go wrong if validation is skipped at each layer.",
+      "modelAnswer": "Input validation is the practice of checking that data meets expected constraints before processing it. It matters because every piece of data entering a system is a potential attack vector or source of bugs. Validation should occur at multiple layers for defense in depth. At the client layer (browser/frontend), validation provides immediate user feedback and prevents obviously invalid data from reaching the server. For example, the Artemis frontend validates that metric names match known values before sending API requests. Without this, a user could send malformed metric names that cause confusing error responses or unexpected behavior. At the server/API layer, validation ensures that even if the frontend is bypassed (which is always possible -- anyone can send raw HTTP requests), the data is still checked. In the Artemis backend, the authenticate() function validates API key format before querying the database, and the exception hierarchy (AssetNotFoundException, MetricNotFoundException) provides clear feedback when invalid data reaches the API. Without this, malformed inputs could cause database errors or be exploited for injection attacks. At the data/persistence layer, database constraints (NOT NULL, UNIQUE, CHECK constraints, IntegerChoices enums) serve as the final safety net. The Artemis backend's UserTier enum ensures only valid tier values (0-3) can be stored. Without it, an invalid tier value could grant unauthorized access or break permission checks. The principle is defense in depth: never trust that a previous layer validated correctly, because each layer can be bypassed independently.",
+      "hints": ["Think about the principle of defense in depth", "Consider what happens when someone bypasses the frontend and sends requests directly"],
+      "difficulty": "hard",
+      "source": "conceptual"
     }
   ]
 }

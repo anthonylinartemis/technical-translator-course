@@ -74,27 +74,54 @@ export default function ProgressTracker({ modules }: ProgressTrackerProps) {
               ? Math.round((completedCount / sectionCount) * 100)
               : 0;
           const hasContent = sectionCount > 0;
+          const isComplete = mp?.quizCompleted;
+          const isInProgress = completedCount > 0 && !isComplete;
+
+          // Status chip + border style
+          let statusChip = null;
+          let borderStyle = "border-border";
+          if (isComplete) {
+            statusChip = (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-accent-green/15 text-accent-green font-medium">
+                Complete
+              </span>
+            );
+            borderStyle = "border-l-4 border-l-accent-green border-t border-r border-b border-border";
+          } else if (isInProgress) {
+            statusChip = (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-accent-amber/15 text-accent-amber font-medium">
+                In Progress
+              </span>
+            );
+            borderStyle = "border-l-4 border-l-accent-amber border-t border-r border-b border-border";
+          } else {
+            statusChip = (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-bg-primary text-text-muted font-medium">
+                Not Started
+              </span>
+            );
+          }
 
           return (
             <Link
               key={module.id}
               href={hasContent ? `/module/${module.id}` : "#"}
-              className={`group rounded-xl border bg-bg-surface p-5 transition-all
-                ${hasContent ? "border-border hover:border-accent-amber/40 hover:bg-bg-elevated/30 cursor-pointer" : "border-border/50 opacity-50 cursor-not-allowed"}`}
+              className={`group rounded-xl bg-bg-surface p-5 transition-all
+                ${hasContent ? `${borderStyle} hover:bg-bg-elevated/30 cursor-pointer` : "border border-border/50 opacity-50 cursor-not-allowed"}`}
             >
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-3">
                   <span
                     className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-mono font-bold
                     ${
-                      mp?.quizCompleted
+                      isComplete
                         ? "bg-accent-green/20 text-accent-green"
-                        : completedCount > 0
+                        : isInProgress
                           ? "bg-accent-amber/20 text-accent-amber"
                           : "bg-bg-primary text-text-muted"
                     }`}
                   >
-                    {mp?.quizCompleted
+                    {isComplete
                       ? "✓"
                       : String(module.id).padStart(2, "0")}
                   </span>
@@ -107,13 +134,16 @@ export default function ProgressTracker({ modules }: ProgressTrackerProps) {
                     </p>
                   </div>
                 </div>
+                {statusChip}
               </div>
 
               {/* Progress bar */}
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-1.5 bg-bg-primary rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-accent-amber rounded-full transition-all duration-500"
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      isComplete ? "bg-accent-green" : "bg-accent-amber"
+                    }`}
                     style={{ width: `${percent}%` }}
                   />
                 </div>
@@ -129,7 +159,7 @@ export default function ProgressTracker({ modules }: ProgressTrackerProps) {
                 </span>
                 {hasContent && (
                   <span className="text-xs text-text-muted">
-                    {sectionCount} sections
+                    {completedCount}/{sectionCount} sections
                   </span>
                 )}
                 {mp?.quizCompleted && (

@@ -7,34 +7,34 @@
     {
       "id": "6.1",
       "title": "Your CLAUDE.md Is an Investment Policy Statement",
-      "content": "Every serious investment firm has an Investment Policy Statement (IPS) -- a document that defines the fund's philosophy, constraints, risk tolerance, and decision-making rules. Portfolio managers don't reinvent their strategy every morning; they reference the IPS.\n\nA **CLAUDE.md** file serves the exact same purpose for AI-assisted coding. It's a persistent document that lives at the root of your project and tells Claude Code how to behave, what the project is, and what rules to follow. Without it, every new coding session starts from zero context -- like a new analyst joining the desk with no playbook.\n\nYou've already written several of these. Let's look at the most sophisticated one -- the engineering bible for your DAT Monitor project.",
+      "content": "Every serious investment firm has an Investment Policy Statement (IPS) -- a document that defines the fund's philosophy, constraints, risk tolerance, and decision-making rules. Portfolio managers don't reinvent their strategy every morning; they reference the IPS.\n\nA **CLAUDE.md** file serves the exact same purpose for AI-assisted coding. It's a persistent document that lives at the root of your project and tells Claude Code how to behave, what the project is, and what rules to follow. Without it, every new coding session starts from zero context -- like a new analyst joining the desk with no playbook.\n\nLet's look at the CLAUDE.md from the Artemis backend -- a production blockchain analytics platform. This is the engineering bible that governs every AI coding session on the project.",
       "personalExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "bible.md",
+        "repoName": "artemis-backend",
+        "filePath": "CLAUDE.md",
         "language": "markdown",
-        "codeSnippet": "# Prometheus ETF Project Bible\n\n## Philosophy\n\n> This codebase will outlive you. Every shortcut becomes someone else's burden.\n> Fight entropy and make things better than where you left it.\n\n## The Prime Directive: Long-Term Stewardship\n\nWe do not build for today; we build for the engineers (and AIs) of five years\nfrom now. Technical debt is a high-interest loan that eventually bankrupts a\nproject. Every line of code must be written with the assumption that it will be\nread and maintained by someone who is **tired**, **in a rush**, and **lacks\nyour current context**.",
+        "codeSnippet": "# CLAUDE.md\n\nThis file provides guidance to Claude Code (claude.ai/code) when working\nwith code in this repository.\n\n## Project Overview\n\nThis is a blockchain analytics backend with Django REST API and Dagster\ndata pipelines. The system processes cryptocurrency data from multiple\nsources into analytics warehouses (Snowflake, BigQuery, PostgreSQL).\n\n## Essential Commands\n\n### Development\n```bash\nmake test          # Run tests\nmake coverage      # Run tests with coverage\nmake hooks         # Run linting and formatting\nmake localserver   # Start Django development server\n```\n\n## Architecture\n\n### Core Components\n\n**Django Application (`/artemis/`)**\n- `core/` - Central models, views, serializers for blockchain data\n- `catalog/` - Asset catalog management for crypto ecosystems\n- `etl/` - Data extraction and transformation operations\n- API versions at `/v1/` and `/v2/` with modular routing\n\n**Data Pipeline (`/artemis_dagster/`)**\n- Dagster orchestrates all data workflows\n- `extract_load/` - Raw data ingestion from providers\n- `dbt_transform/` - Separate DBT projects for each warehouse\n- Data flow: Raw extraction -> DBT transformation -> Analytics marts",
         "annotations": {
-          "1": "A project bible -- the highest-authority document. Like a fund's founding charter.",
-          "3": "Philosophy section sets the tone. This isn't just code rules -- it's a mindset.",
-          "5": "This quote IS the investment policy: prioritize long-term value over short-term speed.",
-          "9": "The Prime Directive: a single sentence that guides every decision. Like 'capital preservation first.'",
-          "11": "Technical debt = high-interest loan. You literally used a finance metaphor to explain an engineering concept.",
-          "13": "Designing for a tired, rushed reader with no context. This is why naming, docs, and structure matter."
+          "1": "CLAUDE.md at the repo root. This IS the Investment Policy Statement -- the highest-authority document for AI sessions.",
+          "3": "First line tells the reader (AI or human) what this file IS. Self-documenting.",
+          "7": "Project Overview: one paragraph that orients Claude. Like the 'Company Overview' section of an equity research note.",
+          "13": "Essential Commands: the playbook. Claude reads this and knows exactly how to test, lint, and run the app.",
+          "23": "Architecture section maps the codebase. Like a company's organizational chart in an annual report.",
+          "30": "Data Pipeline section: Dagster orchestration, extraction, transformation. Claude understands the full data flow."
         },
-        "explanation": "You wrote this for the DAT Monitor project. It's referenced in CLAUDE.md with: 'Before writing or modifying any code, read and internalize bible.md.' Every AI coding session starts by reading this document -- it's the fund charter that all investment decisions (code decisions) flow from."
+        "explanation": "This CLAUDE.md is from the Artemis backend -- a production blockchain analytics platform processing data from dozens of providers into Snowflake, BigQuery, and PostgreSQL. Notice how it gives Claude the same context a new engineer would need on Day 1: what does this project do, how do I run it, and where is everything? Without this file, Claude would have to read hundreds of files to build the same understanding. This document is the fund charter that all code decisions flow from."
       },
       "analogy": {
         "financeConcept": "Investment Policy Statement: defines philosophy, constraints, and decision rules for a fund",
-        "techConcept": "CLAUDE.md / bible.md: defines philosophy, constraints, and decision rules for a codebase",
+        "techConcept": "CLAUDE.md: defines philosophy, constraints, and decision rules for a codebase",
         "explanation": "Both serve the same purpose: ensuring consistency across time and across people (or AI sessions). An IPS prevents a PM from panic-selling in a drawdown. A CLAUDE.md prevents an AI from introducing quick-fix hacks that violate the architecture. Both encode institutional knowledge."
       },
-      "deepDive": "### The CLAUDE.md Hierarchy\n\nClaude Code reads instructions from multiple levels, just like a portfolio manager follows rules at multiple levels:\n\n1. **Global CLAUDE.md** (~/.claude/CLAUDE.md) -- Your personal rules that apply to ALL projects. Like your personal investment philosophy.\n2. **Project CLAUDE.md** (repo root) -- Project-specific rules. Like a fund-specific IPS.\n3. **Project Bible** (bible.md, referenced by CLAUDE.md) -- Deep engineering principles. Like a detailed risk management manual.\n\nThe hierarchy matters: project rules override global rules for that project, just like a sector fund's IPS overrides the firm's general policy for that specific fund.",
-      "reflection": "Look at the bible.md quote: 'Technical debt is a high-interest loan that eventually bankrupts a project.' As a finance person, you already understand this intuitively. What's one example of 'technical debt' you've seen in your own code -- a shortcut that cost you time later?"
+      "deepDive": "### The CLAUDE.md Hierarchy\n\nClaude Code reads instructions from multiple levels, just like a portfolio manager follows rules at multiple levels:\n\n1. **Global CLAUDE.md** (~/.claude/CLAUDE.md) -- Your personal rules that apply to ALL projects. Like your personal investment philosophy.\n2. **Project CLAUDE.md** (repo root) -- Project-specific rules. Like a fund-specific IPS.\n3. **Referenced Documents** (architecture docs, style guides) -- Deep engineering principles referenced by CLAUDE.md. Like a detailed risk management manual.\n\nThe hierarchy matters: project rules override global rules for that project, just like a sector fund's IPS overrides the firm's general policy for that specific fund.",
+      "reflection": "Look at the Artemis backend CLAUDE.md: it maps out Django models, Dagster pipelines, and three different data warehouses in a single page. As a finance person, you already understand this intuitively -- it's like an analyst memo that covers the business model, revenue streams, and key metrics in one document. What section would you add if you were onboarding a new AI session to this project?"
     },
     {
       "id": "6.2",
       "title": "Anatomy of a CLAUDE.md: The Sections That Matter",
-      "content": "Just like an investment memo has a standard structure (thesis, catalysts, risks, valuation), a well-written CLAUDE.md has standard sections that Claude Code reads and follows. Let's break down a real one from your Artemis backend project at work.\n\nA good CLAUDE.md answers four questions:\n1. **What is this project?** (Architecture overview)\n2. **How do I work with it?** (Commands, setup)\n3. **What are the rules?** (Critical constraints, patterns)\n4. **What patterns should I follow?** (Naming, testing, deployment)",
+      "content": "Just like an investment memo has a standard structure (thesis, catalysts, risks, valuation), a well-written CLAUDE.md has standard sections that Claude Code reads and follows. Let's break down a real one from the Artemis backend project.\n\nA good CLAUDE.md answers four questions:\n1. **What is this project?** (Architecture overview)\n2. **How do I work with it?** (Commands, setup)\n3. **What are the rules?** (Critical constraints, patterns)\n4. **What patterns should I follow?** (Naming, testing, deployment)",
       "personalExample": {
         "repoName": "artemis-backend",
         "filePath": "CLAUDE.md",
@@ -48,7 +48,7 @@
           "24": "Architecture section maps the codebase. Like a company's organizational chart in an annual report.",
           "28": "Specific file paths and descriptions. Claude can navigate the codebase without guessing."
         },
-        "explanation": "This CLAUDE.md is for the Artemis backend at work -- a large Django application. Notice how it gives Claude the same context a new engineer would need on Day 1: what does this project do, how do I run it, and where is everything? Without this file, Claude would have to read hundreds of files to build the same understanding."
+        "explanation": "This CLAUDE.md is for the Artemis backend -- a large Django application with Dagster data pipelines. Notice how it gives Claude the same context a new engineer would need on Day 1: what does this project do, how do I run it, and where is everything? Without this file, Claude would have to read hundreds of files to build the same understanding."
       },
       "artemisExample": {
         "repoName": "artemis-dbt",
@@ -69,133 +69,132 @@
         "techConcept": "CLAUDE.md structure: Overview, Commands, Architecture, Rules, Patterns",
         "explanation": "Both follow a standard template that ensures completeness. You'd never write an investment memo without a risk section. You should never write a CLAUDE.md without a 'critical rules' section. The template prevents blind spots."
       },
-      "reflection": "Compare the Artemis backend CLAUDE.md (work project with many engineers) to the DAT Monitor bible.md (personal project). What differences do you notice? Why might a team project need different CLAUDE.md sections than a solo project?"
+      "reflection": "Compare the Artemis backend CLAUDE.md (with its Django models, Dagster pipelines, and multi-warehouse architecture) to the Artemis dbt CLAUDE.md (with its Critical Rules and Query Discipline). What differences do you notice? Why might a data transformation project need different CLAUDE.md sections than a backend API project?"
     },
     {
       "id": "6.3",
       "title": "The Four Levels of Prompts",
-      "content": "Not all prompts are created equal. Just as there's a difference between asking 'what's a good stock to buy?' and writing a detailed investment thesis with constraints, there are levels of prompt sophistication.\n\n**Level 1: Vague Request**\n'Make me a website' -- This is like saying 'make me money.' No constraints, no context, no success criteria.\n\n**Level 2: Specific Task**\n'Add a dark mode toggle to the header component' -- Clear task, but no context about how it should integrate.\n\n**Level 3: Contextual Task with Constraints**\n'Add a dark mode toggle to the Header.tsx component. Use the existing artemis-dark-* Tailwind tokens. Store the preference in localStorage. Default to light mode.' -- Task + context + constraints.\n\n**Level 4: Spec-Driven Development**\nA full specification document that defines the feature end-to-end, including architecture decisions, edge cases, and testing requirements. This is what you do when you write a CLAUDE.md and a project bible.\n\nLet's see how your own CLAUDE.md files demonstrate Level 4 thinking.",
+      "content": "Not all prompts are created equal. Just as there's a difference between asking 'what's a good stock to buy?' and writing a detailed investment thesis with constraints, there are levels of prompt sophistication.\n\n**Level 1: Vague Request**\n'Make me a website' -- This is like saying 'make me money.' No constraints, no context, no success criteria.\n\n**Level 2: Specific Task**\n'Add a dark mode toggle to the header component' -- Clear task, but no context about how it should integrate.\n\n**Level 3: Contextual Task with Constraints**\n'Add a dark mode toggle to the Header.tsx component. Use the existing MUI theme tokens. Store the preference in localStorage. Default to dark mode per the Artemis design system.' -- Task + context + constraints.\n\n**Level 4: Spec-Driven Development**\nA full specification document that defines the feature end-to-end, including architecture decisions, edge cases, and testing requirements. This is what you do when you write a CLAUDE.md and encode business logic into it.\n\nLet's see how the Artemis backend CLAUDE.md demonstrates Level 4 thinking -- particularly the 'Adding New Metrics to Catalog' section that encodes an entire workflow as a spec.",
       "personalExample": {
-        "repoName": "artemis-dcf-calculator",
+        "repoName": "artemis-backend",
         "filePath": "CLAUDE.md",
         "language": "markdown",
-        "codeSnippet": "## Architecture\n- **Framework:** Vite 7 + React 19 + TypeScript 5.9 (strict)\n- **Styling:** Tailwind CSS 3.4 with light/dark mode\n- **Data Fetching:** SWR 2.4\n\n## Data Sources\n- **Artemis (data-svc.artemisxyz.com):** All data — prices, income\n  statements, balance sheets, cash flows\n- Supported equities are defined in `src/lib/tickers.ts`\n  (~50 Artemis-supported tickers)\n\n## DCF Model\nRevenue-based two-phase model:\n1. Y1-5: Phase 1 growth rate\n2. Y6-10: Linear interpolation from Phase 1 → Phase 2\n3. FCF = Revenue × FCF Margin\n4. Terminal Value = Gordon Growth Model\n5. EV = Sum(PV of FCFs) + PV(Terminal Value)\n6. Equity = EV - Net Debt\n7. Intrinsic Value = Equity / Shares Outstanding",
+        "codeSnippet": "## Adding New Metrics to Catalog\n\nWhen adding a new metric (e.g., SELLERS), you need to update\n**three places**:\n\n1. **`artemis/core/models.py`** - Add to `MetricNames` enum\n2. **`artemis/catalog/adapters/<asset>.py`** - Register with\n   `find_metric()` for each dimension\n3. **`artemis/catalog/metric.py`** - Add `Metric` definition(s)\n   for each dimension type\n\n### MetricType Guidelines\n\n- **POINT_IN_TIME** - Snapshot metrics measured at a specific moment\n  (DAU, unique counts, TVL, balances)\n- **PERIOD_OF_TIME** - Cumulative metrics over a time range\n  (transactions, volume, fees)\n\n**Key rule**: Unique count metrics (sellers, DAU, unique traders)\nshould use POINT_IN_TIME.\n\n### Aggregation Type Guidelines\n\n- **SUM** - Additive metrics (transactions, volume, fees)\n- **AVERAGE** - Non-additive metrics (unique counts like DAU,\n  sellers, percentages, ratios, prices)\n\n**Key rule**: Unique count metrics (sellers, users, addresses)\nshould use AVERAGE, not SUM, because summing across time periods\nor dimensions double-counts overlapping entities.",
         "annotations": {
-          "1": "Architecture section: exact versions, not just 'React.' Like specifying 'USD-denominated, investment-grade bonds only.'",
-          "5": "Data source with exact URL. Claude knows where data comes from without searching.",
-          "8": "Reference to specific file for supported tickers. Claude can look up the definitive list.",
-          "11": "The DCF model logic in 7 steps. Claude can implement the math without guessing the methodology.",
-          "13": "Phase 1 vs Phase 2 growth explicitly defined. No ambiguity about the two-phase structure.",
-          "17": "Gordon Growth Model named by name. Claude knows exactly which terminal value formula to use."
+          "1": "A complete workflow spec: not just 'add a metric' but exactly where, how, and what rules to follow.",
+          "3": "Three places: Claude knows the exact files to touch. Like specifying 'update the model, the adapter, and the definition.'",
+          "6": "Step 1: MetricNames enum in models.py. The source of truth for all metric names.",
+          "13": "MetricType Guidelines: POINT_IN_TIME vs PERIOD_OF_TIME. Claude knows which to use for any new metric.",
+          "21": "Aggregation rules: SUM vs AVERAGE. A critical business logic decision encoded as a constraint.",
+          "26": "The 'double-counting' rule: unique counts use AVERAGE because SUM would overcount. This is the kind of domain knowledge that prevents data errors."
         },
-        "explanation": "This CLAUDE.md for your DCF calculator is a Level 4 spec. It doesn't just say 'build a DCF calculator' -- it specifies the exact framework, data source, and 7-step valuation methodology. Claude can implement this without asking a single clarifying question. That's the goal."
+        "explanation": "This section of the Artemis backend CLAUDE.md is a Level 4 spec. It doesn't just say 'add a metric' -- it specifies the exact three files to modify, the exact MetricType to use (POINT_IN_TIME vs PERIOD_OF_TIME), and the exact aggregation logic (AVERAGE for unique counts to prevent double-counting). Claude can implement a new metric without asking a single clarifying question. That's the goal."
       },
       "analogy": {
         "financeConcept": "Analyst reports: Level 1 = 'this stock is good'; Level 4 = full DCF model with assumptions documented",
         "techConcept": "Prompts: Level 1 = 'make me a website'; Level 4 = full spec with architecture, data, and constraints",
         "explanation": "The quality of output directly correlates with the quality of input. A vague prompt produces vague code, just like vague investment criteria produce random stock picks. The best engineers and the best analysts both spend more time on specifications and research than on execution."
       },
-      "deepDive": "### The 80/20 of Spec Writing\n\nYou don't need to write a novel. Focus on these high-impact sections:\n\n1. **Architecture Constraints** -- What frameworks, libraries, and patterns to use (prevents Claude from introducing unwanted dependencies)\n2. **Data Sources** -- Where data comes from, what format it's in, and any authentication requirements\n3. **Business Logic** -- The actual formulas, rules, or algorithms (Claude can't guess your DCF methodology)\n4. **Critical Rules** -- Things that must never happen (like 'never run dbt with --target prod')\n\nEverything else (file structure, commands, deployment) is helpful but secondary. Get those four right and you'll get dramatically better AI output.",
+      "deepDive": "### The 80/20 of Spec Writing\n\nYou don't need to write a novel. Focus on these high-impact sections:\n\n1. **Architecture Constraints** -- What frameworks, libraries, and patterns to use (prevents Claude from introducing unwanted dependencies)\n2. **Data Sources** -- Where data comes from, what format it's in, and any authentication requirements\n3. **Business Logic** -- The actual formulas, rules, or algorithms (Claude can't guess your aggregation methodology)\n4. **Critical Rules** -- Things that must never happen (like 'never run dbt with --target prod')\n\nEverything else (file structure, commands, deployment) is helpful but secondary. Get those four right and you'll get dramatically better AI output.",
       "reflection": "Think about a recent time you asked Claude Code (or any AI) for help and the result wasn't what you wanted. Was the issue with the AI, or with the specificity of your request? What additional context would have made the request a Level 3 or Level 4?"
     },
     {
       "id": "6.4",
       "title": "Session Management: The Context Window Is Your Working Memory",
-      "content": "Here's a concept that directly maps to your finance experience: **working memory**. When you're building a DCF model, you can hold maybe 5-7 assumptions in your head at once. If someone interrupts you with an unrelated question, you lose your mental state and have to rebuild it.\n\nAI coding assistants have the same limitation. Claude Code has a **context window** -- a fixed amount of text it can 'hold in mind' at once. When you start a new session, that context window is empty. Your CLAUDE.md file is the tool that preloads the most important context.\n\nYour personal CLAUDE.md (the global one) shows sophisticated session management techniques.",
+      "content": "Here's a concept that directly maps to your finance experience: **working memory**. When you're building a DCF model, you can hold maybe 5-7 assumptions in your head at once. If someone interrupts you with an unrelated question, you lose your mental state and have to rebuild it.\n\nAI coding assistants have the same limitation. Claude Code has a **context window** -- a fixed amount of text it can 'hold in mind' at once. When you start a new session, that context window is empty. Your CLAUDE.md file is the tool that preloads the most important context.\n\nThe Artemis backend CLAUDE.md demonstrates sophisticated session management -- it encodes the full workflow for adding new metrics so that every session starts with complete context, even if the engineer last touched the project weeks ago.",
       "personalExample": {
-        "repoName": "artemis-mstr-calculator",
+        "repoName": "artemis-backend",
         "filePath": "CLAUDE.md",
         "language": "markdown",
-        "codeSnippet": "# MSTR BTC Treasury Calculator\n\n## SESSION START - READ FIRST\n**IMPORTANT**: At the start of every new session, Claude MUST:\n1. Read this file (`CLAUDE.md`) for project context\n2. Read `CHANGELOG.md` for recent changes and current state\n3. Understand what's been built before making changes\n\nThis ensures continuity across sessions and prevents duplicate work.\n\n## Current State (as of 2026-02-06)\n\n### Features\n- **4 Tabs**: MSTR Calculator | Strive Calculator | MSTR Sensitivity\n  | Strive Sensitivity\n- **Live Data**: BTC price from CoinGecko, MSTR holdings from\n  MicroStrategy API, preferred prices from Yahoo Finance\n- **Editable Totals**: Total Debt and Total Pref can be modified directly\n- **Sensitivity Analysis**: Per-security coverage matrix with adjustable\n  holdings increments",
+        "codeSnippet": "## Adding New Metrics to Catalog\n\nWhen adding a new metric (e.g., SELLERS), you need to update\n**three places**:\n\n1. **`artemis/core/models.py`** - Add to `MetricNames` enum\n2. **`artemis/catalog/adapters/<asset>.py`** - Register with\n   `find_metric()` for each dimension\n3. **`artemis/catalog/metric.py`** - Add `Metric` definition(s)\n   for each dimension type\n\n### DRY Pattern for Multiple Dimensions\n\nWhen a metric applies to multiple dimensions, use list\ncomprehension (see LENDING_DEPOSITS):\n\n```python\n*[\n    Metric(\n        MetricNames.MY_METRIC,\n        \"Description\",\n        MetricType.POINT_IN_TIME,\n        Granularity.DAY,\n        dimension,\n        title=\"My Metric\",\n        tags=[MetricTag.USAGE_DATA],\n        aggregation_type=models.MetricAggregationTypes.AVERAGE,\n        unit=models.UnitTypes.NOMINAL,\n    )\n    for dimension in [\n        DimensionTypes.CHAIN,\n        DimensionTypes.CATEGORY,\n    ]\n],\n```\n\n### Migration Required\n\nAdding to `MetricNames` enum requires a Django migration -\nthe `outstanding` CI check will fail without it.",
         "annotations": {
-          "3": "SESSION START - READ FIRST: explicit boot-up instructions. Like a daily pre-market checklist.",
-          "4": "IMPORTANT in bold: Claude treats this as a critical directive. It reads these files first every time.",
-          "5": "Step 1: Read CLAUDE.md. Step 2: Read CHANGELOG.md. Step 3: Understand state. Ordered sequence.",
-          "9": "Prevents duplicate work: without this, Claude might rebuild features that already exist.",
-          "11": "Current State section with date: a snapshot of what's been built. Like a portfolio's current positions.",
-          "14": "Feature list: Claude knows what exists so it doesn't recreate it or accidentally break it."
+          "1": "Session preload: Claude reads this and immediately knows the three-file workflow for adding metrics.",
+          "3": "Three places -- like a morning briefing that says 'here are today's three positions to monitor.'",
+          "6": "Exact file paths: models.py, adapters/<asset>.py, metric.py. No guessing, no searching.",
+          "12": "DRY Pattern: a code template Claude can copy. Prevents reinventing the pattern every session.",
+          "17": "Full Python example with exact imports, types, and structure. This is session context that survives between conversations.",
+          "35": "Migration reminder: without this, CI fails. This prevents the 'works on my machine' problem."
         },
-        "explanation": "This is session management. Every time you start a new Claude Code session on this project, Claude reads this file and immediately knows: what the project is, what's been built, and what the current state looks like. Without this, Claude would start every session blind -- like a trader starting a new day without knowing yesterday's positions."
+        "explanation": "This is session management in action. Every time you start a new Claude Code session on the Artemis backend, Claude reads this and immediately knows: what files to touch for a new metric, what pattern to follow for multi-dimension metrics, and that a Django migration is required. Without this, Claude would start every session blind -- like a trader starting a new day without knowing yesterday's positions. The DRY pattern template is especially powerful: it's a reusable code template that Claude can apply to any new metric."
       },
       "analogy": {
         "financeConcept": "Morning briefing: Yesterday's P&L, current positions, overnight events, today's calendar",
-        "techConcept": "Session start: CLAUDE.md context, CHANGELOG state, current features, recent changes",
-        "explanation": "Both are about loading context quickly. A trader who skips the morning briefing might re-enter a position that was closed yesterday. An AI that skips the session start might rebuild a feature that already exists. The cost of context loss is wasted effort and potential mistakes."
+        "techConcept": "Session start: CLAUDE.md context, workflow patterns, current state, required migrations",
+        "explanation": "Both are about loading context quickly. A trader who skips the morning briefing might re-enter a position that was closed yesterday. An AI that skips the CLAUDE.md might add a metric to models.py but forget the adapter registration and migration. The cost of context loss is wasted effort and potential mistakes."
       },
-      "reflection": "Your MSTR calculator CLAUDE.md includes a 'Current State' section with a date. Why is the date important? What would happen if the current state description was 3 months old and didn't mention features added last week?"
+      "reflection": "The Artemis backend CLAUDE.md includes the DRY pattern template and the migration reminder as part of its session context. Why are these two pieces especially important? What would happen if Claude added a new MetricNames entry but forgot the Django migration?"
     },
     {
       "id": "6.5",
       "title": "Engineering Principles as Prompt Constraints",
-      "content": "The most powerful prompting technique isn't writing longer prompts -- it's encoding **principles** that guide every decision. Your DAT Monitor bible.md is a masterclass in this approach.\n\nInstead of writing rules for every possible situation (which is impossible), you define principles that Claude can apply to novel situations. This is exactly how great investment firms work: they don't have a rule for every stock -- they have principles like 'we don't invest in companies with negative free cash flow' that apply universally.",
+      "content": "The most powerful prompting technique isn't writing longer prompts -- it's encoding **principles** that guide every decision. The Artemis backend CLAUDE.md is a masterclass in this approach.\n\nInstead of writing rules for every possible situation (which is impossible), you define principles that Claude can apply to novel situations. This is exactly how great investment firms work: they don't have a rule for every stock -- they have principles like 'we don't invest in companies with negative free cash flow' that apply universally.",
       "personalExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "bible.md",
+        "repoName": "artemis-backend",
+        "filePath": "CLAUDE.md",
         "language": "markdown",
-        "codeSnippet": "## Core Engineering Pillars\n\n### 1. Architecture Over Expediency\n\n- **No \"Quick Fixes\":** If a fix violates the architecture, the\n  architecture needs to evolve or the fix needs to be rethought.\n- **Predictable Patterns:** Favor boring, proven patterns over \"clever\"\n  one-liners. If a junior dev can't understand it in 30 seconds, it's\n  too complex.\n- **The Rule of Three:** If you copy-paste code twice, abstract it.\n\n### 2. Radical Reliability (The ETF Standard)\n\nSince this project handles financial logic (ETFs), precision is\nnon-negotiable.\n\n- **Fail Loudly:** Never use empty catch blocks. If something fails, it\n  should crash the process or log an error that cannot be ignored.\n- **Immutable by Default:** In financial logic, state mutation is the\n  enemy. Use immutable data structures to prevent side-effect bugs.\n- **Type Safety is Mandatory:** Use strict typing. If the AI suggests\n  `any` or `unknown` without a massive justification, it has failed.",
+        "codeSnippet": "### Key Patterns\n\n**Multi-Warehouse Strategy**\n- Each warehouse has its own DBT project with shared patterns\n- Dagster manages cross-warehouse dependencies\n- Snowflake serves as primary analytics source\n\n**Large Domain Model**\n- Extensive blockchain domain modeling in `artemis/core/models.py`\n- Related models spread across app modules\n- Heavy use of Django ORM with custom managers\n\n**Data Provider Integration**\n- Standardized extraction patterns in `artemis_dagster/extract_load/`\n- Provider-specific resources in `artemis_dagster/resources/`\n- Catalog-driven asset configuration\n\n**Partitioned Extract Assets**\n- All partitioned assets must include\n  `backfill_policy=BackfillPolicy.single_run()`\n- Use `context.partition_key_range` to get\n  `(start_date, end_date)` tuple for the partition range",
         "annotations": {
-          "1": "Core Pillars: not rules, but principles. Like a fund's investment philosophy, not a stock pick list.",
-          "5": "No Quick Fixes: architecture > expedience. Like 'we don't chase momentum at the expense of fundamentals.'",
-          "7": "Predictable Patterns: boring > clever. The best code, like the best portfolios, is understandable.",
-          "10": "Rule of Three: when to abstract. A clear trigger for refactoring decisions.",
-          "12": "Radical Reliability: the ETF Standard. You named it after a finance product because precision matters.",
-          "16": "Fail Loudly: no silent failures. In finance, silent data errors destroy trust.",
-          "18": "Immutable by Default: prevents accidental state corruption. Like using locked cells in Excel.",
-          "20": "Type Safety is Mandatory: 'any' type is like 'miscellaneous' in an accounting ledger -- it hides problems."
+          "1": "Key Patterns: not rules for every situation, but principles Claude applies to novel scenarios.",
+          "3": "Multi-Warehouse Strategy: a guiding principle. Claude knows Snowflake is primary, not just one of many.",
+          "8": "Large Domain Model: tells Claude where the complexity lives (models.py). Like flagging the biggest position in a portfolio.",
+          "13": "Standardized extraction patterns: Claude follows existing patterns rather than inventing new ones.",
+          "15": "Catalog-driven: the catalog drives configuration. Claude knows not to hardcode asset-specific logic.",
+          "18": "Partitioned assets MUST include BackfillPolicy.single_run(). A hard constraint that prevents costly backfill mistakes."
         },
-        "explanation": "These principles are your prompt constraints, encoded once and applied everywhere. When Claude encounters a situation the bible doesn't explicitly address, it can reason from these principles. 'Should I use a quick fix here? No -- Pillar 1 says architecture over expediency.' This is more powerful than trying to write a rule for every scenario."
+        "explanation": "These Key Patterns are engineering principles encoded as prompt constraints. When Claude encounters a situation the CLAUDE.md doesn't explicitly address, it can reason from these principles. 'Should I add extraction logic inline? No -- the Data Provider Integration pattern says use standardized patterns in extract_load/.' This is more powerful than trying to write a rule for every scenario."
       },
       "artemisExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "bible.md",
+        "repoName": "artemis-backend",
+        "filePath": "CLAUDE.md",
         "language": "markdown",
-        "codeSnippet": "## Tactical Implementation Checklist\n\nEvery PR / code generation must pass this mental filter:\n\n| Requirement | Description |\n|-------------|-------------|\n| **Idempotency** | Can this function run 100 times without changing\n  the result or corrupting data? |\n| **Observability** | Is there enough logging to debug this in production\n  without a debugger? |\n| **Separation of Concerns** | Does this function do exactly one thing? |\n| **Edge Case Resilience** | What happens if the API returns `null`?\n  What if the market is closed? |",
+        "codeSnippet": "## Important Notes\n\n- Python 3.11 required\n- Use UV for dependency management (`make pipcompile`)\n- Ruff for linting/formatting (configured in pyproject.toml)\n- Extensive test coverage expected for new features\n- Dagster UI available at localhost:3000 when running `make dagster`\n- DBT docs can be generated per warehouse with `dbt docs generate`\n\n## Configuration\n\n- Environment variables for all credentials\n- `.env` file for local development (not committed)\n- Heroku deployment with GitHub Actions\n- Pre-commit hooks enforce code quality (Ruff, Django migration checks)",
         "annotations": {
-          "1": "Tactical Checklist: concrete questions to ask before shipping. Like a pre-trade compliance checklist.",
-          "5": "Idempotency: can it run 100x safely? Critical for financial systems where duplicate processing = double counting.",
-          "7": "Observability: can you debug in production? Like requiring trade audit trails.",
-          "9": "Separation of Concerns: one function, one job. Like separating trading, risk, and compliance functions.",
-          "10": "Edge Case Resilience: what if the API returns null? What if the market is closed? Think about failure modes."
+          "1": "Important Notes: the non-negotiable constraints. Python 3.11, UV, Ruff -- Claude doesn't suggest alternatives.",
+          "3": "UV for dependency management: Claude won't suggest pip or poetry. The tool choice is decided.",
+          "4": "Ruff for linting: not ESLint, not Black+isort. One tool, configured in pyproject.toml.",
+          "5": "Extensive test coverage expected: Claude includes tests with every feature, not as an afterthought.",
+          "11": "Environment variables for all credentials: Claude never hardcodes secrets. A security principle.",
+          "14": "Pre-commit hooks enforce quality: Ruff and migration checks run automatically. The last line of defense."
         },
-        "explanation": "This checklist is a pre-flight check for code, just like a pre-trade compliance checklist. Every time Claude generates code for the DAT Monitor, it implicitly runs through these four checks. Idempotency matters because the scraper runs on a schedule -- if it processes the same filing twice, the data shouldn't change."
+        "explanation": "This section is a pre-flight checklist for the Artemis backend. Every time Claude generates code, it implicitly runs through these constraints: Is it Python 3.11 compatible? Does it have test coverage? Are credentials in environment variables? Do the pre-commit hooks pass? These are the quality gates that prevent bad code from shipping."
       },
       "analogy": {
         "financeConcept": "Pre-trade compliance checklist: Is this within mandate? Does it pass risk limits? Is it properly documented?",
-        "techConcept": "Code quality checklist: Is it idempotent? Is it observable? Does it do one thing? Does it handle edge cases?",
+        "techConcept": "Code quality checklist: Is it compatible? Is it tested? Is it secure? Does it pass linting?",
         "explanation": "Both are systematic checks that prevent errors before they happen. A compliance checklist doesn't make you a better trader, but it prevents bad trades from going through. A code quality checklist doesn't make Claude more creative, but it prevents bad code from shipping."
       },
-      "reflection": "The Tactical Implementation Checklist includes 'Idempotency: Can this function run 100 times without changing the result?' Why is this especially important for a project that scrapes SEC filings on a schedule? What would happen if the scraper wasn't idempotent?"
+      "reflection": "The Artemis backend CLAUDE.md specifies 'Extensive test coverage expected for new features.' Why is this phrased as an expectation rather than a hard rule? How does this differ from the dbt CLAUDE.md's 'NEVER run dbt commands with --target prod'? When would you use a principle vs. a hard rule?"
     },
     {
       "id": "6.6",
       "title": "Context Layering: Global Rules vs. Project Rules",
-      "content": "You actually have a sophisticated multi-layer context system already. Your personal global CLAUDE.md defines workflow rules that apply to every project, while each project's CLAUDE.md and bible.md define project-specific rules.\n\nThis is exactly how regulatory frameworks work in finance:\n- **Global rules** = SEC regulations (apply to all funds)\n- **Firm rules** = firm-wide compliance policies (apply to all your funds)\n- **Fund rules** = individual fund IPS (apply to that specific fund)\n\nLet's look at how your global rules cascade into project-specific rules.",
+      "content": "You actually have a sophisticated multi-layer context system already. Your personal global CLAUDE.md defines workflow rules that apply to every project, while each Artemis project's CLAUDE.md defines project-specific rules.\n\nThis is exactly how regulatory frameworks work in finance:\n- **Global rules** = SEC regulations (apply to all funds)\n- **Firm rules** = firm-wide compliance policies (apply to all your funds)\n- **Fund rules** = individual fund IPS (apply to that specific fund)\n\nLet's look at how your global rules cascade into project-specific rules across the Artemis repos.",
       "personalExample": {
-        "repoName": "DAT-Monitor",
+        "repoName": "artemis-frontend",
         "filePath": "CLAUDE.md",
         "language": "markdown",
-        "codeSnippet": "## Project North Star\n\nBefore writing or modifying any code in this project, read and\ninternalize `bible.md` at the project root. It defines the engineering\nphilosophy, quality standards, and behavioral expectations for all work\nin this codebase.\n\nEvery decision — naming, architecture, error handling, refactoring —\nmust align with the principles documented there. When in doubt,\nre-read the bible.\n\n## Architecture\n\nThe frontend is split into ES modules (no build tools required).\nHash-based routing powers `#/dashboard`, `#/holdings`,\n`#/company/:ticker`, and `#/export`.\n\n## Key Patterns\n\n- **Immutable by default**: Python dataclasses are frozen, JS merges\n  return new arrays\n- **Fingerprint dedup**: Transactions use `date:asset:totalCost`\n  fingerprints for idempotent imports\n- **API fallback chain**: Artemis -> CoinGecko -> null\n  (never silent failure)\n- **Atomic writes**: Python uses tempfile + os.replace() for\n  crash safety",
+        "codeSnippet": "# CLAUDE.md\n\nThis file provides guidance to Claude Code (claude.ai/code) when\nworking with code in this repository.\n\n## Architecture Overview\n\nThis is a **Next.js 14 blockchain analytics dashboard** built with\nReact 18, TypeScript (strict mode), Material-UI, and Highcharts.\nIt visualizes on-chain metrics, DeFi protocols, stablecoins,\nand application activity across multiple blockchains.\n\n### Key Patterns\n\n- **Containers vs Components**: Containers (in `containers/`)\n  contain page-level business logic; Components (in `components/`)\n  are reusable UI pieces\n- **Data fetching**: Use SWR hooks (`useMetrics`,\n  `useFetchFromDataRoute`) for API calls\n- **Auth headers**: Use `getAuthenticatedFetchHeaders()` from\n  `api/routes.ts` for authenticated requests\n- **Imports**: Use absolute imports from `src/`\n\n## Code Style\n\n**Prettier** (auto-formatted on commit via Husky):\n\n- Single quotes, no semicolons, no trailing commas\n- 2-space indentation, 80 char line width",
         "annotations": {
-          "1": "Project North Star: points Claude to the higher-authority document (bible.md). Like 'refer to firm-wide compliance policy.'",
-          "3": "Read and internalize: not just 'read' but 'internalize.' Claude is expected to apply the principles, not just acknowledge them.",
-          "8": "Every decision must align: naming, architecture, error handling, refactoring. The bible governs ALL code decisions.",
-          "12": "Architecture: project-specific details. ES modules, hash-based routing, specific file structure.",
-          "18": "Key Patterns: project-specific conventions. Frozen dataclasses, fingerprint dedup, fallback chains, atomic writes.",
-          "22": "API fallback chain: Artemis -> CoinGecko -> null. The 'never silent failure' rule comes from the bible's 'Fail Loudly' principle."
+          "1": "Artemis frontend CLAUDE.md: project-specific rules for the dashboard app.",
+          "6": "Architecture Overview: Next.js 14, React 18, TypeScript strict. Claude knows the exact stack.",
+          "8": "Project purpose in one sentence: blockchain analytics dashboard. Orients Claude immediately.",
+          "13": "Containers vs Components: a project-specific architectural pattern. Claude follows this, not its own preferences.",
+          "17": "SWR for data fetching: Claude won't suggest React Query or fetch(). The tool choice is decided.",
+          "24": "Code style enforced by Prettier: single quotes, no semicolons. Claude generates code that matches."
         },
-        "explanation": "Notice the layering: the DAT Monitor CLAUDE.md references bible.md (the deeper principle document) and then adds project-specific patterns. The 'API fallback chain: never silent failure' is a concrete implementation of the bible's 'Fail Loudly' principle. Global principles cascade into project-specific patterns."
+        "explanation": "Notice the layering: your global CLAUDE.md defines workflow rules (plan first, verify before done, capture lessons). The Artemis frontend CLAUDE.md adds project-specific patterns (Containers vs Components, SWR for data, Prettier formatting). The Artemis backend CLAUDE.md adds different project-specific patterns (Django ORM, Dagster pipelines, Ruff for linting). Same global philosophy, different project implementations."
       },
       "analogy": {
         "financeConcept": "Regulatory hierarchy: SEC rules -> Firm compliance policies -> Individual fund IPS -> Daily trading limits",
-        "techConcept": "Context hierarchy: Global CLAUDE.md -> Project CLAUDE.md -> bible.md -> Session-specific instructions",
-        "explanation": "Each level adds specificity. SEC says 'don't commit fraud.' The firm says 'maximum 5% in any single name.' The fund IPS says 'only invest in companies with positive FCF.' Daily limits say 'max $10M notional per trade today.' Similarly, global rules say 'verify before done,' the project CLAUDE.md says 'use frozen dataclasses,' and session instructions say 'fix the FGNX classifier bug.'"
+        "techConcept": "Context hierarchy: Global CLAUDE.md -> Project CLAUDE.md -> Session-specific instructions",
+        "explanation": "Each level adds specificity. SEC says 'don't commit fraud.' The firm says 'maximum 5% in any single name.' The fund IPS says 'only invest in companies with positive FCF.' Daily limits say 'max $10M notional per trade today.' Similarly, global rules say 'verify before done,' the Artemis frontend CLAUDE.md says 'use SWR hooks for data fetching,' and session instructions say 'add a new stablecoin chart to the dashboard.'"
       },
-      "reflection": "Your DAT Monitor CLAUDE.md lists 4 key patterns. Each pattern is a specific implementation of a broader principle from bible.md. Can you trace each pattern back to its parent principle? (Hint: 'Fingerprint dedup' relates to which bible principle?)"
+      "reflection": "Compare the Artemis frontend CLAUDE.md (Next.js, SWR, Prettier, single quotes) with the Artemis backend CLAUDE.md (Django, Dagster, Ruff, Python 3.11). Both live under the same global CLAUDE.md rules. Can you trace how the global 'verify before done' principle manifests differently in each project? (Hint: frontend has Husky pre-commit; backend has Ruff + migration checks.)"
     },
     {
       "id": "6.7",
       "title": "Query Discipline: Teaching AI to Be Careful with Data",
-      "content": "One of the most practical applications of CLAUDE.md prompting is **resource governance** -- teaching the AI to be careful with expensive operations. In your Artemis dbt project, running an unfiltered query on a blockchain data table could scan billions of rows and cost real money in compute.\n\nThis is exactly like position sizing in trading. You don't go all-in on a single trade -- you size positions to limit risk. Similarly, you teach Claude to size its queries to limit cost and blast radius.",
+      "content": "One of the most practical applications of CLAUDE.md prompting is **resource governance** -- teaching the AI to be careful with expensive operations. In the Artemis dbt project, running an unfiltered query on a blockchain data table could scan billions of rows and cost real money in compute.\n\nThis is exactly like position sizing in trading. You don't go all-in on a single trade -- you size positions to limit risk. Similarly, you teach Claude to size its queries to limit cost and blast radius.",
       "personalExample": {
         "repoName": "artemis-dbt",
         "filePath": "CLAUDE.md",
@@ -215,12 +214,12 @@
         "techConcept": "Query discipline: never scan full tables; scale LIMIT to purpose (10 for checks, 100 for exploration, 1000 for analysis)",
         "explanation": "Both are risk management applied to operations. A trader who doesn't size positions will eventually blow up the account. An AI that doesn't size queries will eventually blow up the compute budget. The discipline is encoded in advance so it's automatic, not a decision made under pressure."
       },
-      "reflection": "The dbt CLAUDE.md uses a table format to specify LIMIT values for different purposes. Why is a table more effective than prose for this kind of rule? How does this relate to how Bloomberg displays trading limits -- structured, scannable, unambiguous?"
+      "reflection": "The Artemis dbt CLAUDE.md uses a table format to specify LIMIT values for different purposes. Why is a table more effective than prose for this kind of rule? How does this relate to how Bloomberg displays trading limits -- structured, scannable, unambiguous?"
     },
     {
       "id": "6.8",
       "title": "Putting It All Together: From Investment Memo to CLAUDE.md",
-      "content": "Let's tie everything together. Writing a great CLAUDE.md follows the same process as writing a great investment memo:\n\n1. **State the thesis** (Project Overview) -- What is this and why does it exist?\n2. **Define the methodology** (Architecture) -- What framework, what data sources, what patterns?\n3. **Set the constraints** (Critical Rules) -- What must NEVER happen?\n4. **Specify the workflow** (Commands, Testing) -- How does work actually get done?\n5. **Encode the principles** (Bible/Philosophy) -- What guides decisions in ambiguous situations?\n6. **Track current state** (Changelog, Current State) -- What exists now, what's changed?\n\nThe best CLAUDE.md files you've written share these traits:\n- **Specific over vague**: exact versions, exact paths, exact rules\n- **Principled over prescriptive**: encode 'why' so Claude can reason about novel situations\n- **Layered**: global rules + project rules + session-specific instructions\n- **Living documents**: updated as the project evolves (notice the date stamps in your MSTR calculator CLAUDE.md)\n\nYou're not just writing documentation -- you're programming the AI's behavior through structured natural language. That's why this module is called 'Prompting as Programming.'",
+      "content": "Let's tie everything together. Writing a great CLAUDE.md follows the same process as writing a great investment memo:\n\n1. **State the thesis** (Project Overview) -- What is this and why does it exist?\n2. **Define the methodology** (Architecture) -- What framework, what data sources, what patterns?\n3. **Set the constraints** (Critical Rules) -- What must NEVER happen?\n4. **Specify the workflow** (Commands, Testing) -- How does work actually get done?\n5. **Encode the principles** (Key Patterns) -- What guides decisions in ambiguous situations?\n6. **Track current state** (Metrics Workflow, Migrations) -- What exists now, what's the process?\n\nThe best CLAUDE.md files across the Artemis repos share these traits:\n- **Specific over vague**: exact versions, exact paths, exact rules\n- **Principled over prescriptive**: encode 'why' so Claude can reason about novel situations\n- **Layered**: global rules + project rules + session-specific instructions\n- **Living documents**: updated as the project evolves (the metric workflow section was added after the team learned the three-file pattern the hard way)\n\nYou're not just writing documentation -- you're programming the AI's behavior through structured natural language. That's why this module is called 'Prompting as Programming.'",
       "personalExample": {
         "repoName": "artemis-dbt",
         "filePath": "CLAUDE.md",
@@ -241,51 +240,54 @@
         "techConcept": "CLAUDE.md: overview + architecture + critical rules + current state + workflow guidelines",
         "explanation": "Both are complete documents that enable autonomous, high-quality decision-making. A portfolio manager with a good IPS can make decisions without calling the CIO for every trade. An AI with a good CLAUDE.md can make decisions without the developer clarifying every detail. The document IS the programming."
       },
-      "reflection": "You now have CLAUDE.md files for 5+ projects. If you were to write a CLAUDE.md for a brand new project tomorrow -- say, a portfolio analytics dashboard -- what 4 sections would you include first, and what would be your single most important 'Critical Rule'?"
+      "reflection": "You now have CLAUDE.md files across the Artemis backend, frontend, and dbt repos. If you were to write a CLAUDE.md for a brand new Artemis microservice -- say, a real-time alerting service -- what 4 sections would you include first, and what would be your single most important 'Critical Rule'?"
     }
   ],
   "quiz": [
     {
+      "type": "multiple-choice",
       "id": 1,
-      "question": "In the DAT Monitor bible.md, what does 'Fail Loudly' mean in the context of error handling?",
+      "question": "In the Artemis backend CLAUDE.md, what does the 'Key Patterns' section accomplish that a simple list of rules would not?",
       "options": [
-        "Display all errors to the end user in big red text",
-        "Never use empty catch blocks; if something fails, it should crash or log an error that cannot be ignored",
-        "Use console.log() for every function call",
-        "Send an email notification for every error"
+        "It makes the document longer and more impressive",
+        "It encodes architectural principles that Claude can apply to novel situations, not just specific rules for known scenarios",
+        "It lists every file in the repository",
+        "It tells Claude to ignore all other instructions"
       ],
       "correctAnswer": 1,
-      "explanation": "'Fail Loudly' means that errors should never be silently swallowed. Empty catch blocks (catching an error and doing nothing) hide bugs. Instead, errors should crash the process or produce logs that force attention. This is like a trading system that alerts on failed orders rather than silently dropping them.",
+      "explanation": "The Key Patterns section defines principles like 'Multi-Warehouse Strategy' and 'Catalog-driven asset configuration' that Claude can apply to new, unforeseen situations. Instead of writing a rule for every possible scenario, principles let Claude reason: 'Should I hardcode this provider? No -- the pattern says catalog-driven configuration.' This is more powerful and maintainable than exhaustive rules.",
       "explanationsPerOption": [
-        "Fail Loudly isn't about UI display -- it's about how the system handles errors internally. Users don't need to see raw errors.",
-        "Correct! The bible says: 'Never use empty catch blocks. If something fails, it should crash the process or log an error that cannot be ignored.' This prevents silent data corruption.",
-        "Logging every function call would create noise, not signal. Fail Loudly is about error handling, not verbose logging.",
-        "Email notifications for every error would be noisy and slow. Fail Loudly means errors are visible in logs/crashes, not necessarily emailed."
+        "Length doesn't equal quality. A shorter document with clear principles is better than a longer one with vague descriptions.",
+        "Correct! Principles like 'Catalog-driven asset configuration' and 'Standardized extraction patterns' let Claude reason about novel scenarios. When it encounters a new data provider, it knows to follow the existing extraction pattern -- even if that specific provider was never mentioned.",
+        "The Key Patterns section describes architectural principles, not a file listing. It explains HOW the codebase is organized, not WHAT files exist.",
+        "Key Patterns complement other CLAUDE.md instructions; they don't override them. They add context for better decision-making."
       ],
       "difficulty": "easy",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 2,
-      "question": "Why does the MSTR calculator CLAUDE.md include a 'SESSION START - READ FIRST' section?",
+      "question": "The Artemis backend CLAUDE.md includes a workflow for 'Adding New Metrics to Catalog' that specifies three files must be updated. Why is this session context critical?",
       "options": [
         "It's a legal requirement for AI tools",
-        "It forces Claude to load project context at the start of every session, preventing duplicate work and lost context",
+        "It ensures Claude updates all three files (models.py, adapter, metric.py) every session, preventing incomplete changes that would break CI",
         "It's just a title -- Claude ignores it",
         "It tells Claude to restart the application server"
       ],
       "correctAnswer": 1,
-      "explanation": "The SESSION START section ensures Claude reads the CLAUDE.md and CHANGELOG.md before making any changes. Without this, Claude would start each session with no knowledge of what's been built, potentially recreating features or breaking existing ones. It's like a morning briefing that ensures a trader knows yesterday's positions.",
+      "explanation": "The three-file workflow ensures Claude doesn't miss a step. Without it, Claude might add a MetricNames entry to models.py but forget to register it in the adapter or create the Metric definition -- leaving the system in an inconsistent state. The migration reminder adds another safety net: without a Django migration, the CI pipeline would fail. It's like a morning briefing that ensures a trader knows all the positions to update.",
       "explanationsPerOption": [
-        "There's no legal requirement for SESSION START sections. This is a practical engineering pattern.",
-        "Correct! The section says 'Claude MUST: 1. Read CLAUDE.md, 2. Read CHANGELOG.md, 3. Understand what's been built.' This prevents the AI from duplicating work or losing context between sessions.",
-        "Claude definitely doesn't ignore this. It reads and follows CLAUDE.md instructions, especially directives marked IMPORTANT.",
-        "SESSION START is about loading context, not restarting servers. It's a context management technique."
+        "There's no legal requirement for metric workflows. This is a practical engineering pattern.",
+        "Correct! The workflow says: update models.py, the adapter, AND metric.py. Missing any one of these creates an inconsistent state. The migration reminder ensures CI doesn't fail. This is session context that prevents incomplete work.",
+        "Claude definitely reads and follows this. CLAUDE.md instructions are the primary way to guide AI behavior in a project.",
+        "The workflow is about updating code files, not restarting servers. It's a context management technique."
       ],
       "difficulty": "easy",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 3,
       "question": "In the Artemis dbt CLAUDE.md, why is the rule 'NEVER run dbt commands with --target prod' critical?",
       "options": [
@@ -306,26 +308,28 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 4,
-      "question": "What is the relationship between bible.md and CLAUDE.md in the DAT Monitor project?",
+      "question": "What is the relationship between the global CLAUDE.md and the Artemis project CLAUDE.md files?",
       "options": [
         "They're the same file with different names",
-        "CLAUDE.md references bible.md as the higher-authority document; CLAUDE.md has project specifics, bible.md has engineering principles",
-        "Bible.md is outdated and CLAUDE.md replaces it",
-        "Bible.md is for humans, CLAUDE.md is only for AI"
+        "The global CLAUDE.md defines workflow principles (plan first, verify before done); project CLAUDE.md files add project-specific patterns (Django ORM, SWR hooks, dbt refs)",
+        "Project CLAUDE.md files replace the global one entirely",
+        "The global CLAUDE.md is for humans, project CLAUDE.md is only for AI"
       ],
       "correctAnswer": 1,
-      "explanation": "CLAUDE.md says 'Before writing or modifying any code, read and internalize bible.md.' The bible.md contains engineering principles (Fail Loudly, Immutable by Default, etc.) while CLAUDE.md contains project-specific details (architecture, file paths, key patterns). Together they form a two-layer system: principles + implementation.",
+      "explanation": "The global CLAUDE.md defines universal workflow rules: plan mode for complex tasks, verify before marking done, capture lessons after corrections. Each Artemis project CLAUDE.md adds project-specific details: the backend adds Django/Dagster patterns, the frontend adds Next.js/SWR patterns, the dbt project adds query discipline and critical rules. Together they form a layered system: universal principles + project-specific implementation.",
       "explanationsPerOption": [
-        "They're distinct files with different purposes. CLAUDE.md has project architecture; bible.md has engineering philosophy.",
-        "Correct! CLAUDE.md explicitly defers to bible.md: 'Every decision must align with the principles documented there.' CLAUDE.md is the project-specific layer; bible.md is the foundational principles layer.",
-        "Bible.md is not outdated -- it's actively referenced by CLAUDE.md. The DAT Monitor project uses both together.",
-        "Both files are read by both humans and AI. CLAUDE.md is designed for Claude Code but is perfectly readable by humans. Bible.md is written for anyone working on the project."
+        "They're distinct files with different purposes. Global has workflow philosophy; project CLAUDE.md files have architecture and patterns.",
+        "Correct! The global CLAUDE.md says 'verify before done' and 'plan first.' The Artemis backend CLAUDE.md says 'use Dagster for pipelines' and 'BackfillPolicy.single_run() for partitioned assets.' Different layers, complementary purposes.",
+        "Project CLAUDE.md files don't replace the global one -- Claude reads both. Global rules still apply within every project.",
+        "Both files are read by both humans and AI. CLAUDE.md is designed for Claude Code but is perfectly readable by humans."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 5,
       "question": "The Artemis dbt CLAUDE.md specifies LIMIT 10 for 'quick sanity checks' and LIMIT 1000 for 'sample analysis.' What concept from finance does this most closely resemble?",
       "options": [
@@ -346,9 +350,10 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 6,
       "question": "What makes a Level 4 prompt (spec-driven development) different from a Level 2 prompt (specific task)?",
-      "codeSnippet": "Level 2: 'Add a dark mode toggle to the header component'\n\nLevel 4 (from DCF calculator CLAUDE.md):\n- Framework: Vite 7 + React 19 + TypeScript 5.9 (strict)\n- Styling: Tailwind CSS 3.4 with light/dark mode\n- Colors: light mode bg=#f8f7ff, dark mode bg=#2d2a4a\n- Tokens: artemis-* (light), artemis-dark-* (dark)",
+      "codeSnippet": "Level 2: 'Add a new metric to the Artemis catalog'\n\nLevel 4 (from Artemis backend CLAUDE.md):\n- Update MetricNames enum in core/models.py\n- Register with find_metric() in catalog/adapters/<asset>.py\n- Add Metric definition in catalog/metric.py\n- Use POINT_IN_TIME for snapshot metrics, PERIOD_OF_TIME for cumulative\n- Use AVERAGE aggregation for unique counts (prevents double-counting)\n- Run makemigrations after adding to MetricNames",
       "options": [
         "Level 4 is just longer -- more words means better prompts",
         "Level 4 includes architecture constraints, exact specifications, and edge case handling that eliminate ambiguity",
@@ -356,37 +361,39 @@
         "There's no real difference -- both produce the same output"
       ],
       "correctAnswer": 1,
-      "explanation": "Level 4 prompts eliminate ambiguity by specifying constraints (which framework, which CSS tokens, which color values). Claude doesn't have to guess whether to use CSS variables or Tailwind tokens, or what shade of purple to use. The specificity is what makes the output predictable and correct -- just like a detailed DCF model with documented assumptions produces more reliable valuations than 'just estimate the value.'",
+      "explanation": "Level 4 prompts eliminate ambiguity by specifying constraints (which files to modify, which MetricType to use, which aggregation to choose, and why). Claude doesn't have to guess whether a unique count metric should use SUM or AVERAGE. The specificity is what makes the output predictable and correct -- just like a detailed DCF model with documented assumptions produces more reliable valuations than 'just estimate the value.'",
       "explanationsPerOption": [
         "Length alone doesn't make a prompt better. A long, vague prompt is worse than a short, specific one. Quality of information matters.",
-        "Correct! Level 4 specifies the exact framework, exact color values, exact CSS token naming convention. This eliminates the ambiguity that causes Claude to make wrong choices. It's like the difference between 'invest in something good' and a full DCF model with documented assumptions.",
-        "Technical jargon doesn't help if it's vague. The power is in specificity -- exact values, exact paths, exact constraints.",
-        "They absolutely produce different output. A Level 2 prompt might get a dark mode toggle using CSS variables; a Level 4 prompt gets one using the exact Tailwind tokens and color values the project already uses."
+        "Correct! Level 4 specifies the exact files, exact MetricType logic, exact aggregation rules, and the migration requirement. This eliminates the ambiguity that causes Claude to make wrong choices. It's like the difference between 'invest in something good' and a full DCF model with documented assumptions.",
+        "Technical jargon doesn't help if it's vague. The power is in specificity -- exact files, exact types, exact constraints.",
+        "They absolutely produce different output. A Level 2 prompt might add the metric to models.py but forget the adapter and migration. A Level 4 prompt ensures all three files and the migration are handled."
       ],
       "difficulty": "medium",
-      "source": "conceptual"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 7,
-      "question": "The bible.md Tactical Checklist asks: 'Can this function run 100 times without changing the result or corrupting data?' What property is this testing for?",
+      "question": "The Artemis backend CLAUDE.md states: 'Unique count metrics (sellers, users, addresses) should use AVERAGE, not SUM, because summing across time periods or dimensions double-counts overlapping entities.' What property is this rule protecting against?",
       "options": [
-        "Performance -- it should be fast enough to run 100 times",
-        "Scalability -- it should handle 100 concurrent users",
-        "Idempotency -- running the same operation multiple times produces the same result",
-        "Recursion -- the function should be able to call itself 100 times"
+        "Performance -- AVERAGE queries run faster than SUM queries",
+        "Scalability -- it prevents the database from running out of space",
+        "Data integrity -- it prevents overcounting by avoiding SUM on non-additive metrics where entities overlap across periods",
+        "Security -- it prevents unauthorized access to user data"
       ],
       "correctAnswer": 2,
-      "explanation": "Idempotency means that running an operation multiple times has the same effect as running it once. This is critical for the DAT Monitor scraper, which runs on a schedule -- if it processes the same SEC filing twice, the data should be identical, not duplicated. The fingerprint dedup system in the DAT Monitor is specifically designed to ensure idempotency.",
+      "explanation": "This rule protects data integrity. If you SUM daily active users across a week, a user who was active on all 7 days would be counted 7 times, inflating the weekly total. AVERAGE gives you the representative daily unique count without double-counting. This is critical for blockchain analytics where the same wallet address can appear in multiple time periods. It's like the difference between counting unique investors vs. total transactions -- the same investor buying 7 times doesn't mean you have 7 investors.",
       "explanationsPerOption": [
-        "The question isn't about speed -- it's about correctness. 'Without changing the result' means the output should be the same regardless of how many times you run it.",
-        "Scalability is about handling load, not about repeated execution producing consistent results.",
-        "Correct! Idempotency ensures that re-running the scraper doesn't duplicate data. The DAT Monitor's fingerprint system (date:asset:totalCost) ensures each transaction is unique, making imports idempotent.",
-        "Recursion is a function calling itself. The checklist is about running the same function multiple times independently, not about self-referencing calls."
+        "Performance is not the concern -- AVERAGE and SUM have similar computational cost. The issue is correctness of the result.",
+        "This has nothing to do with storage. Both AVERAGE and SUM produce a single number. The concern is whether that number is accurate.",
+        "Correct! SUMming unique counts across periods would double-count entities that appear in multiple periods. A wallet active on Monday and Tuesday would be counted twice in a SUM but accurately represented by AVERAGE. This preserves the semantic meaning of 'unique' counts.",
+        "Aggregation type has no relationship to access control or security."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 8,
       "question": "Your global CLAUDE.md includes the rule: 'After ANY correction from the user: update tasks/lessons.md with the pattern.' What software engineering practice does this most resemble?",
       "options": [
@@ -407,6 +414,7 @@
       "source": "conceptual"
     },
     {
+      "type": "multiple-choice",
       "id": 9,
       "question": "The Artemis backend CLAUDE.md specifies 'Partitioned Extract Assets' must include 'backfill_policy=BackfillPolicy.single_run()'. Why would forgetting this be especially dangerous in a data pipeline?",
       "codeSnippet": "@asset(\n    key_prefix=[\"PROD_LANDING\"],\n    partitions_def=DailyPartitionsDefinition(start_date=\"2024-01-01\"),\n    backfill_policy=BackfillPolicy.single_run(),\n    io_manager_key=\"snowflake_landing_io_manager\",\n)\ndef raw_example_asset(context) -> Output[pd.DataFrame]:\n    start_date, end_date = context.partition_key_range\n    # fetch data for date range...",
@@ -428,8 +436,9 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 10,
-      "question": "A developer writes a CLAUDE.md that says: 'Build a web app.' Based on the prompt level framework from this module, and comparing it to the DCF calculator's CLAUDE.md, what critical sections are missing?",
+      "question": "A developer writes a CLAUDE.md that says: 'Build a web app.' Based on the prompt level framework from this module, and comparing it to the Artemis backend CLAUDE.md, what critical sections are missing?",
       "options": [
         "Nothing is missing -- keeping it simple is best",
         "Architecture constraints, data sources, business logic, and critical rules -- the four high-impact sections that prevent Claude from making wrong assumptions",
@@ -437,13 +446,40 @@
         "It just needs more paragraphs of general description"
       ],
       "correctAnswer": 1,
-      "explanation": "The DCF calculator CLAUDE.md specifies exact framework versions (Vite 7 + React 19), data sources (Artemis API with exact endpoints), business logic (7-step DCF methodology), and deployment details. 'Build a web app' is a Level 1 prompt that gives Claude zero constraints. Claude would have to guess the framework, data source, business logic, and every other detail -- leading to an app that doesn't match expectations.",
+      "explanation": "The Artemis backend CLAUDE.md specifies exact frameworks (Django, Dagster, Python 3.11), data sources (Snowflake, BigQuery, PostgreSQL, dozens of providers), business logic (MetricType guidelines, aggregation rules, three-file metric workflow), and critical patterns (BackfillPolicy.single_run(), catalog-driven configuration). 'Build a web app' is a Level 1 prompt that gives Claude zero constraints. Claude would have to guess the framework, data source, business logic, and every other detail -- leading to an app that doesn't match expectations.",
       "explanationsPerOption": [
         "Simplicity is good, but 'build a web app' is vague, not simple. A good CLAUDE.md is concise AND specific.",
         "Correct! The 80/20 of CLAUDE.md writing: 1) Architecture constraints (what framework/tools), 2) Data sources (where data comes from), 3) Business logic (the actual formulas/rules), 4) Critical rules (what must never happen). Without these, Claude makes assumptions that may not match your intent.",
         "A color scheme is a minor detail. The missing sections are fundamental: what technology, what data, what logic, what constraints.",
         "More paragraphs of vague description won't help. 'Build a really nice modern responsive web app with good UX' is still a Level 1 prompt. Specificity beats volume."
       ],
+      "difficulty": "hard",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 11,
+      "question": "Explain how prompt engineering parallels traditional programming. Using concepts from this module (CLAUDE.md, the four prompt levels, context layering across the Artemis repos), describe how writing instructions for an AI coding assistant is similar to writing code for a computer.",
+      "modelAnswer": "Prompt engineering and traditional programming share the same core challenge: communicating precise intent to a system that follows instructions literally. In traditional programming, you write functions with typed parameters, constraints, and error handling. In prompt engineering, you write CLAUDE.md files with architecture constraints, critical rules, and expected behaviors. A function signature like 'addMetric(name: MetricNames, type: MetricType, aggregation: AggregationType)' constrains what goes in and what comes out -- a Level 4 CLAUDE.md does the same thing by specifying the exact three files to modify, the MetricType to use, and the aggregation logic. The Artemis dbt CLAUDE.md's Critical Rules section functions like type guards or assertions: 'NEVER run dbt with --target prod' is the equivalent of a runtime check that throws an error before destructive operations. The four prompt levels map to code quality levels: Level 1 (vague) is like untyped JavaScript; Level 4 (spec-driven) is like strict TypeScript with comprehensive interfaces. Context layering across the Artemis repos mirrors code inheritance: the global CLAUDE.md is the base class defining universal methods (plan first, verify before done), while each project CLAUDE.md is a derived class adding project-specific implementations (Django patterns in backend, SWR hooks in frontend, ref() patterns in dbt). The context window is analogous to working memory in a program -- you must manage it carefully, loading only what is needed, just as a well-designed program manages its memory allocation.",
+      "hints": ["Think about how function signatures constrain inputs and outputs", "Consider how the CLAUDE.md hierarchy mirrors code inheritance"],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 12,
+      "question": "Explain chain-of-thought prompting and why it produces better results from LLMs. How does this concept relate to how the Artemis dbt CLAUDE.md structures its 'Tracing Data Lineage' workflow?",
+      "modelAnswer": "Chain-of-thought prompting is a technique where you ask an LLM to show its reasoning step by step rather than jumping straight to an answer. Instead of asking 'Is this code correct?', you ask 'Walk through this code line by line, explain what each part does, identify any issues, and then give your verdict.' This works because LLMs generate tokens sequentially -- each token is influenced by all previous tokens. When the model writes out intermediate reasoning steps, those steps become context that improves the final answer. It is analogous to showing your work in a math exam: the process of writing down intermediate steps catches errors that mental math would miss. The Artemis dbt CLAUDE.md's 'Tracing Data Lineage' workflow applies the same principle to data pipeline debugging. Instead of asking 'What is wrong with this model?', the CLAUDE.md forces a sequential evaluation: (1) Identify upstream dependencies -- find all ref() and source() calls, (2) Identify downstream dependents -- search for models that ref() the affected model, (3) Create a visual diagram showing the full lineage. Each step is a reasoning step that Claude must work through before declaring the issue understood. The ASCII diagram template structures the AI's thinking into a chain of explicit evaluations, preventing it from skipping the upstream or downstream analysis. This is chain-of-thought prompting encoded as a permanent document rather than a one-off instruction.",
+      "hints": ["Think about why showing work in math leads to fewer errors", "Consider how the lineage workflow forces sequential evaluation"],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 13,
+      "question": "Describe how the 'temperature' parameter affects LLM output and explain when you would want high vs. low temperature settings. Give a concrete example of a task that benefits from each setting.",
+      "modelAnswer": "Temperature is a parameter that controls the randomness of an LLM's output. It adjusts the probability distribution over the next token the model generates. At low temperature (e.g., 0.0-0.3), the model strongly favors the most probable next token, producing deterministic, predictable, and focused output. At high temperature (e.g., 0.8-1.2), the probability distribution is flattened, giving less likely tokens a higher chance of being selected, producing more creative, varied, and sometimes surprising output. Low temperature is ideal for tasks requiring precision and consistency: generating code from an Artemis CLAUDE.md spec (you want the same correct implementation every time), writing SQL queries against the Snowflake schema, or implementing the three-file metric workflow. If you asked Claude to add a new SELLERS metric following the Artemis backend CLAUDE.md's workflow, you would want low temperature so it follows the spec exactly -- correct MetricType, correct aggregation, correct migration. High temperature is better for creative and exploratory tasks: brainstorming project names, generating diverse marketing copy, writing multiple alternative explanations of a concept, or exploring novel architectural approaches. For example, generating the finance-to-tech analogies used throughout this course would benefit from higher temperature to produce fresh, non-obvious comparisons. The key trade-off is reliability vs. creativity -- low temperature gives you the same answer every time (good for code), high temperature gives you different answers each time (good for ideation).",
+      "hints": ["Think about probability distributions and which token gets selected next", "Consider when consistency matters vs. when variety matters"],
       "difficulty": "hard",
       "source": "conceptual"
     }

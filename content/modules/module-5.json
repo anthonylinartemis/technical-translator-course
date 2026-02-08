@@ -1,7 +1,7 @@
 {
   "id": 5,
   "title": "How the Internet Actually Works",
-  "subtitle": "DNS, HTTP requests, APIs, JSON, authentication, CORS, and deployment — through your own finance tools",
+  "subtitle": "DNS, HTTP requests, APIs, JSON, authentication, CORS, and deployment — through the Artemis analytics platform",
   "estimatedTime": "55 min",
   "sections": [
     {
@@ -46,126 +46,135 @@
         "techConcept": "URL: protocol (https) + host (api.artemisxyz.com) + path (/v2/data/PRICE) + query (?symbols=eq-pypl)",
         "explanation": "Both are address systems that route requests to the correct destination. A SWIFT wire with the wrong routing number goes to the wrong bank. An HTTP request to the wrong URL path gets a 404 Not Found. In both systems, every component of the address matters, and the routing infrastructure matches patterns to handlers."
       },
-      "deepDive": "### Anatomy of a URL\n\n```\nhttps://api.artemisxyz.com/v2/data/PRICE?symbols=eq-pypl&startDate=2025-01-01\n└─┬──┘ └──────┬──────────┘└─────┬─────┘└────────────────┬──────────────────┘\nprotocol     host              path              query parameters\n```\n\n- **Protocol**: `https` (encrypted) vs `http` (plaintext). Always https in production.\n- **Host**: The server's domain name. DNS resolves this to an IP address.\n- **Path**: Identifies the specific resource. `/v2/data/PRICE` = version 2, data endpoint, PRICE metric.\n- **Query parameters**: Key-value pairs after `?`. Multiple params joined with `&`. These filter/configure the request.\n\nWhen your DCF calculator calls `/api/artemis/v2/data/PRICE?symbols=eq-pypl`, Vite's dev proxy rewrites it to `https://data-svc.artemisxyz.com/v2/data/PRICE?symbols=eq-pypl&APIKey=xxx`. The path stays the same; the host and query change.",
-      "reflection": "Look at the Artemis backend's URL patterns. Why do you think they version the API (/v1/ vs /v2/) instead of just updating the existing endpoints? Think about what happens to existing clients (like your DCF calculator) when the API changes its response format."
+      "deepDive": "### Anatomy of a URL\n\n```\nhttps://api.artemisxyz.com/v2/data/PRICE?symbols=eq-pypl&startDate=2025-01-01\n\u2514\u2500\u252c\u2500\u2500\u2518 \u2514\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\u2514\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2518\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\nprotocol     host              path              query parameters\n```\n\n- **Protocol**: `https` (encrypted) vs `http` (plaintext). Always https in production.\n- **Host**: The server's domain name. DNS resolves this to an IP address.\n- **Path**: Identifies the specific resource. `/v2/data/PRICE` = version 2, data endpoint, PRICE metric.\n- **Query parameters**: Key-value pairs after `?`. Multiple params joined with `&`. These filter/configure the request.\n\nWhen the Artemis frontend calls the data endpoint, it builds URLs using helper functions like `getDataRoute()` that assemble the path, symbols, and date range into a complete URL. The backend's URL router then matches the path and dispatches to the correct view.",
+      "reflection": "Look at the Artemis backend's URL patterns. Why do you think they version the API (/v1/ vs /v2/) instead of just updating the existing endpoints? Think about what happens to existing clients (like the Artemis frontend or third-party integrations) when the API changes its response format."
     },
     {
       "id": "5.2",
       "title": "HTTP Requests: The SWIFT Messages of the Internet",
-      "content": "Every time your DCF calculator loads stock data, it sends an **HTTP request** to a server and receives an **HTTP response** back. This is the fundamental communication protocol of the internet — just like SWIFT is the fundamental messaging protocol for international banking.\n\nAn HTTP request has a **method** (what action to take), a **URL** (where to send it), **headers** (metadata), and sometimes a **body** (data payload). The response comes back with a **status code** (did it work?), **headers**, and a **body** (the data).\n\nLet's see how your DCF calculator makes requests to the Artemis API.",
+      "content": "Every time the Artemis frontend loads chart data, it sends an **HTTP request** to a server and receives an **HTTP response** back. This is the fundamental communication protocol of the internet — just like SWIFT is the fundamental messaging protocol for international banking.\n\nAn HTTP request has a **method** (what action to take), a **URL** (where to send it), **headers** (metadata), and sometimes a **body** (data payload). The response comes back with a **status code** (did it work?), **headers**, and a **body** (the data).\n\nLet's see how the Artemis frontend builds URLs and makes authenticated HTTP requests to its data service.",
       "personalExample": {
-        "repoName": "artemis-dcf-calculator",
-        "filePath": "src/hooks/useArtemisPrice.ts",
+        "repoName": "artemis-frontend",
+        "filePath": "src/api/dataRouteUtils.ts",
         "language": "TypeScript",
-        "codeSnippet": "async function fetchArtemisPrice(ticker: string): Promise<StockQuote | null> {\n  try {\n    const symbol = `eq-${ticker.toLowerCase()}`;\n    const endDate = new Date().toISOString().split('T')[0];\n    const startDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];\n\n    const res = await fetch(\n      `/api/artemis/v2/data/PRICE?symbols=${symbol}&startDate=${startDate}&endDate=${endDate}`\n    );\n    if (!res.ok) return null;\n\n    const data: ArtemisPriceResponse = await res.json();\n\n    const series = data?.series?.[0];\n    if (!series?.data?.length) return null;\n\n    const sorted = [...series.data].sort((a, b) => a[0] - b[0]);\n    const price = sorted[sorted.length - 1][1];\n\n    let previousClose = price;\n    let changePercent = 0;\n    if (sorted.length >= 2) {\n      previousClose = sorted[sorted.length - 2][1];\n      changePercent = previousClose > 0\n        ? ((price - previousClose) / previousClose) * 100\n        : 0;\n    }\n\n    return {\n      symbol: ticker.toUpperCase(),\n      price,\n      previousClose,\n      changePercent,\n    };\n  } catch {\n    return null;\n  }\n}",
+        "codeSnippet": "export const getDataRoute = (\n  artemis_ids: string[],\n  metric: string,\n  daysBack: number,\n  dimensionType?: string,\n  movingAverage?: boolean,\n  endDate?: string,\n  aggregate?: boolean,\n  percentChange?: boolean,\n  startDate?: string\n) => {\n  if (!startDate) {\n    startDate = getStartDate(daysBack)\n  }\n  let url = `${URL.SERVER_URL}/data/`\n  url += `${metric}/`\n  url += `?symbols=${artemis_ids.join(',')}`\n  url += `&startDate=${startDate}`\n  if (endDate) {\n    url += `&endDate=${endDate}`\n  } else {\n    url += `&endDate=${getEndDate()}`\n  }\n  if (dimensionType) {\n    url += `&dimensionType=${dimensionType}`\n  }\n  if (movingAverage) {\n    url += `&movingAverage=${movingAverage}`\n  }\n  if (aggregate) {\n    url += `&aggregate=${aggregate}`\n  }\n  if (percentChange) {\n    url += `&percentChange=${percentChange}`\n  }\n  return url\n}",
         "annotations": {
-          "1": "async function — this function makes network calls that take time. 'await' pauses until the response arrives.",
-          "3": "Build the API symbol format: 'PYPL' becomes 'eq-pypl' (Artemis convention for equities)",
-          "4": "Calculate today's date in YYYY-MM-DD format for the endDate query parameter",
-          "5": "Calculate 7 days ago for startDate — fetching a week of price data",
-          "7": "fetch() sends the HTTP GET request. This is the browser's built-in HTTP client.",
-          "8": "The URL includes query parameters: symbols, startDate, endDate. These filter the data.",
-          "10": "res.ok is true for status 200-299 (success). If the server returns an error, bail out.",
-          "12": "res.json() parses the response body from JSON text into a JavaScript object",
-          "17": "Sort by timestamp to find the latest price — defensive coding in case data arrives unordered",
-          "18": "Extract the price from the last (most recent) data point",
-          "24": "Calculate percent change: (current - previous) / previous * 100. Standard finance formula."
+          "1": "Exported function — any component in the Artemis frontend can call this to build a data URL",
+          "2": "artemis_ids is an array of asset identifiers like ['ethereum', 'solana', 'arbitrum']",
+          "3": "metric is the data type: 'PRICE', 'DAILY_TXNS', 'FEES', 'TVL', etc.",
+          "4": "daysBack calculates the start date: 30 = last 30 days, 365 = last year",
+          "12": "If no startDate provided, calculate it from daysBack — helper handles the date math",
+          "15": "Build the base URL: SERVER_URL + /data/ + metric name as path segment",
+          "17": "Join multiple symbols with commas: 'ethereum,solana,arbitrum'",
+          "19": "Conditional endDate — if not provided, default to today (getEndDate())",
+          "24": "Optional dimensionType adds breakdown: by chain, by token, by category",
+          "33": "Each optional parameter is appended only if provided — keeps the URL minimal"
         },
-        "explanation": "This function is the complete lifecycle of an HTTP request in your app: build the URL with query parameters, send the request with fetch(), check if it succeeded (res.ok), parse the JSON response, extract the data you need, and return a clean StockQuote object. The try/catch ensures that network failures return null instead of crashing the app."
+        "explanation": "This function is the URL builder for the Artemis data service. It constructs URLs like /data/PRICE?symbols=ethereum,solana&startDate=2025-01-01&endDate=2025-06-01. Notice how it builds the URL incrementally — base path, then metric as a path segment, then query parameters. Optional parameters like dimensionType and movingAverage are only appended when needed. This is the foundation of every data request the Artemis frontend makes."
       },
       "analogy": {
         "financeConcept": "SWIFT message: MT103 (payment instruction) sent from Bank A to Bank B, with response confirming receipt and status code",
-        "techConcept": "HTTP request: GET /v2/data/PRICE sent from browser to server, with response containing status 200 and JSON price data",
+        "techConcept": "HTTP request: GET /data/PRICE?symbols=ethereum sent from browser to server, with response containing status 200 and JSON price data",
         "explanation": "Both follow a request-response pattern. SWIFT MT103 sends payment instructions; HTTP GET requests data. SWIFT returns acknowledgment codes; HTTP returns status codes (200 = OK, 404 = Not Found, 500 = Server Error). Both include headers with metadata about the message."
       },
       "deepDive": "### HTTP Methods (Verbs)\n\n| Method | Finance Analogy | What It Does |\n|--------|----------------|---------------|\n| GET | Bloomberg query | Read data without changing anything |\n| POST | Submit a trade order | Send data to create something new |\n| PUT | Amend an order | Replace existing data entirely |\n| PATCH | Partial amendment | Update specific fields only |\n| DELETE | Cancel an order | Remove a resource |\n\n### HTTP Status Codes\n\n| Code | Meaning | Finance Analogy |\n|------|---------|----------------|\n| 200 | OK — request succeeded | Trade confirmed |\n| 201 | Created — new resource made | New account opened |\n| 400 | Bad Request — invalid input | Malformed order rejected |\n| 401 | Unauthorized — no credentials | Unregistered trader |\n| 403 | Forbidden — insufficient permissions | Compliance block |\n| 404 | Not Found — resource doesn't exist | Invalid ticker symbol |\n| 429 | Too Many Requests — rate limited | Circuit breaker triggered |\n| 500 | Server Error — something broke | Exchange system outage |",
-      "reflection": "Your fetchArtemisPrice function returns null on any error (network failure, bad response, missing data). In finance, a failed Bloomberg query might show 'N/A' or the last known price. What are the trade-offs of returning null versus showing stale data versus showing an error message?"
+      "reflection": "The Artemis frontend's getDataRoute function builds a URL with optional parameters — only appending dimensionType, movingAverage, etc. when they're provided. In finance, a trade order also has required fields (symbol, quantity, side) and optional fields (limit price, stop loss, time-in-force). What are the trade-offs of making parameters optional versus required?"
     },
     {
       "id": "5.3",
       "title": "JSON: The Universal Data Format",
-      "content": "When Bloomberg sends market data, it uses a specific format that every terminal can parse. When stock exchanges publish trade data, they use FIX protocol with defined field tags. Every system needs an agreed-upon data format.\n\nOn the internet, that format is **JSON** (JavaScript Object Notation). It's human-readable, machine-parseable, and used by virtually every API. You've already been working with JSON — your TypeScript interfaces define the *shape* of JSON data, and every API response you receive is JSON.\n\nLet's look at what the Artemis API actually sends back when you request financial data.",
+      "content": "When Bloomberg sends market data, it uses a specific format that every terminal can parse. When stock exchanges publish trade data, they use FIX protocol with defined field tags. Every system needs an agreed-upon data format.\n\nOn the internet, that format is **JSON** (JavaScript Object Notation). It's human-readable, machine-parseable, and used by virtually every API. TypeScript interfaces define the *shape* of JSON data, and every API response is JSON.\n\nLet's look at how the Artemis frontend defines the shape of chart data that comes back from the API, and how the backend serializes Django models into JSON.",
       "personalExample": {
-        "repoName": "artemis-dcf-calculator",
-        "filePath": "src/types/artemis.ts",
+        "repoName": "artemis-frontend",
+        "filePath": "src/types/charts.ts",
         "language": "TypeScript",
-        "codeSnippet": "/**\n * Artemis data-svc API response types.\n *\n * Financial statement endpoints return an array of metric rows.\n * Each row has a `metric` object keyed by \"YYYY QN\" (e.g., \"2024 Q4\").\n */\n\nexport interface ArtemisMetricRow {\n  value: string;         // field key, e.g. \"total_revenues\"\n  label: string;         // human-readable label\n  data_type?: string;    // \"currency\", \"percentage\", etc.\n  separator?: string;\n  path: string[];\n  metric: Record<string, number | null>;  // { \"2025 Q3\": 1234000, ... }\n}\n\n/** Response from /equities/financials/eq-{ticker}/income_statement/ */\nexport type ArtemisIncomeStatementResponse = ArtemisMetricRow[];\n\n/** Response from /equities/financials/eq-{ticker}/balance_sheet/ */\nexport type ArtemisBalanceSheetResponse = ArtemisMetricRow[];\n\n/** Response from /equities/financials/eq-{ticker}/cashflow_statement/ */\nexport type ArtemisCashFlowResponse = ArtemisMetricRow[];",
+        "codeSnippet": "export interface ChartConfigV2 {\n  id?: number\n  permissions?: ChartPermissions\n  title: string\n  description?: string\n  is_favorite?: boolean\n  display_settings: DisplaySettings\n  series_metadata: SeriesMetadata[]\n  preview_url?: string\n  separateRequests?: boolean\n}\n\nexport interface SeriesMetadata {\n  asset: AssetV2\n  chain?: AssetV2\n  metric: MetricInfo\n  dimension_type?: DimensionType\n  series_type: SeriesType\n  display: DisplayType\n  scale: ChartScale\n  units: ChartUnits\n  color: string\n  y_axis: number\n  hidden?: boolean\n}\n\nexport interface ChartSeriesV2 {\n  asset: string\n  metric: string\n  data: (number | string | null)[][] | string | null\n  display_name?: string | null\n  color?: string | null\n}\n\nexport interface ChartDataV2 {\n  series_columns: string[]\n  series: ChartSeriesV2[]\n  randomBit?: Number\n}",
         "annotations": {
-          "1": "JSDoc comment block — describes the API response format for future developers",
-          "5": "The metric object is keyed by quarter strings: '2024 Q4', '2025 Q1', etc.",
-          "8": "ArtemisMetricRow defines the shape of each row in the JSON response",
-          "9": "value is the field key — like a column header: 'total_revenues', 'net_income'",
-          "10": "label is the display name — 'Total Revenues' vs the machine-readable 'total_revenues'",
-          "11": "data_type is optional (?) — tells the UI how to format the value (currency, percentage)",
-          "14": "Record<string, number | null> means an object with string keys and number/null values",
-          "17": "Type aliases (ArtemisIncomeStatementResponse) give meaningful names to 'array of rows'"
+          "1": "ChartConfigV2 defines the configuration for a chart — what data to fetch and how to display it",
+          "2": "id is optional (?) — new charts don't have an ID yet, only saved ones do",
+          "4": "title is required (no ?) — every chart must have a name",
+          "7": "display_settings controls granularity, date range, aggregation — how the data is sliced",
+          "8": "series_metadata is an array of SeriesMetadata — each series is one line on the chart",
+          "13": "SeriesMetadata defines one data series: which asset, which metric, what chart type",
+          "14": "asset is required, chain is optional — some metrics are chain-specific, others are aggregate",
+          "16": "MetricInfo is another interface — TypeScript interfaces compose like building blocks",
+          "27": "ChartSeriesV2 is the actual data payload — what the API returns",
+          "29": "data can be a 2D array (numbers), a string (error message), or null — union type handles all cases",
+          "34": "series_columns defines the column headers: ['date', 'value'] or similar"
         },
-        "explanation": "This file is the Rosetta Stone between the Artemis API and your TypeScript code. The API sends JSON; this interface tells TypeScript exactly what shape that JSON takes. When you call res.json(), TypeScript uses this interface to ensure you access the right fields. It's like having a data dictionary that the compiler enforces."
+        "explanation": "These interfaces are the contract between the Artemis frontend and backend. ChartConfigV2 tells the backend what data to fetch. ChartDataV2 is what comes back. The TypeScript compiler enforces this contract — if the API changes its response format, the code won't compile until the interfaces are updated. It's like a FIX data dictionary that's checked at compile time, not runtime."
       },
       "artemisExample": {
-        "repoName": "artemis-mstr-calculator",
-        "filePath": "src/lib/api.ts",
-        "language": "TypeScript",
-        "codeSnippet": "interface RawMSTRKpiData {\n  company: string;\n  price: string;\n  ufPrice: number;\n  marketCap: string;\n  debt: string;\n  pref: string;\n  debtByMc: number;\n  historicVolatility: number;\n}\n\ninterface RawBitcoinKpis {\n  results: {\n    latestPrice: number;\n    btcHoldings: string;\n    btcNav: string;\n    btcNavNumber: number;\n    debtByBN: number;\n    prefByBN: number;\n  };\n  timestamp: string;\n}",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/core/serializers/chart_serializers.py",
+        "language": "Python",
+        "codeSnippet": "from rest_framework import serializers\nfrom rest_framework_dataclasses.serializers import DataclassSerializer\n\nfrom artemis.core.dataclasses.chart_dataclasses import (\n    ChartAsset,\n    ChartConfigV2,\n    DisplaySettings,\n    SeriesMetadata,\n)\n\nclass DisplaySettingsSerializer(DataclassSerializer):\n    class Meta:\n        dataclass = DisplaySettings\n\nclass ChartAssetSerializer(DataclassSerializer):\n    class Meta:\n        dataclass = ChartAsset\n\nclass SeriesMetadataSerializer(DataclassSerializer):\n    class Meta:\n        dataclass = SeriesMetadata\n\nclass ChartConfigV2Serializer(DataclassSerializer):\n    class Meta:\n        dataclass = ChartConfigV2\n\nclass ChartSeriesSerializer(serializers.Serializer):\n    asset = serializers.CharField()\n    metric = serializers.CharField()\n    display_name = serializers.CharField(\n        allow_blank=True, allow_null=True, required=False\n    )\n    color = serializers.CharField(allow_blank=True, allow_null=True, required=False)\n    data = serializers.JSONField(allow_null=True, required=False)\n\nclass ChartDataSerializer(serializers.Serializer):\n    series_columns = serializers.ListField(child=serializers.CharField())\n    series = ChartSeriesSerializer(many=True)",
         "annotations": {
-          "1": "RawMSTRKpiData — 'Raw' prefix signals this is the API's format, not your internal format",
-          "3": "price is a string! The API sends '398.50' as text, not a number. Your code must convert it.",
-          "4": "ufPrice is already a number — different fields use different formats in the same response",
-          "5": "marketCap is also a string — '85,234' with commas. Needs parsing before math.",
-          "12": "Nested object — results contains the actual data. The API wraps it in a container.",
-          "14": "btcHoldings is a string like '553,555'. The API formats numbers for display, not computation.",
-          "21": "timestamp is an ISO date string — tells you how fresh the data is"
+          "1": "Django REST Framework serializers — convert Python objects to JSON and validate incoming JSON",
+          "2": "DataclassSerializer auto-generates serialization from Python dataclass definitions",
+          "6": "ChartConfigV2 is a Python dataclass — mirrors the TypeScript interface on the frontend",
+          "11": "DisplaySettingsSerializer converts DisplaySettings dataclass to/from JSON automatically",
+          "23": "ChartConfigV2Serializer handles the entire chart config — delegates to nested serializers",
+          "27": "ChartSeriesSerializer defines each field explicitly — CharField, JSONField, etc.",
+          "30": "allow_blank=True, allow_null=True — defensive serialization for optional display_name",
+          "33": "data is a JSONField — it can hold arrays, objects, or null. The most flexible field type.",
+          "36": "series_columns is a ListField of strings — validates that the API returns a list of column names",
+          "37": "series uses ChartSeriesSerializer with many=True — serializes an array of series objects"
         },
-        "explanation": "Notice how the MicroStrategy API sends some numbers as strings ('price': '398.50') and others as numbers (ufPrice: 398.50). This is extremely common in real-world APIs — data formats are inconsistent. That's why your api.ts file has a parseApiNumber() helper that handles both formats. TypeScript interfaces document these inconsistencies so you don't get surprised."
+        "explanation": "These serializers are the backend counterpart to the frontend TypeScript interfaces. ChartSeriesSerializer defines the exact JSON shape: asset (string), metric (string), data (JSON), display_name (optional string). When the backend sends a response, the serializer ensures the JSON matches this schema. When the frontend sends a request, the serializer validates the input. Frontend interfaces and backend serializers are two sides of the same contract."
       },
       "analogy": {
         "financeConcept": "FIX protocol: Tag=Value pairs. Tag 35=D (new order), Tag 55=AAPL (symbol), Tag 44=150.25 (price)",
-        "techConcept": "JSON: { \"type\": \"income_statement\", \"value\": \"total_revenues\", \"metric\": { \"2024 Q4\": 1234000 } }",
-        "explanation": "Both are structured data formats with key-value pairs. FIX uses numeric tags (Tag 55 = symbol). JSON uses readable keys (\"value\" = \"total_revenues\"). Both require sender and receiver to agree on the format. The TypeScript interface is like a FIX data dictionary — it maps every field to its type and meaning."
+        "techConcept": "JSON: { \"asset\": \"ethereum\", \"metric\": \"PRICE\", \"data\": [[1706745600, 2285.50]] }",
+        "explanation": "Both are structured data formats with key-value pairs. FIX uses numeric tags (Tag 55 = symbol). JSON uses readable keys (\"asset\" = \"ethereum\"). Both require sender and receiver to agree on the format. The TypeScript interface is like a FIX data dictionary — it maps every field to its type and meaning."
       },
-      "reflection": "The MicroStrategy API sends price as a string ('398.50') while the Artemis API sends price as a number (398.50). Why do APIs have inconsistent formats? Think about how different teams build APIs independently, and why a parseApiNumber() helper function is necessary."
+      "reflection": "The Artemis frontend defines ChartSeriesV2.data as `(number | string | null)[][] | string | null` — a union type that handles arrays, error strings, and null. Why would an API return different types for the same field? Think about how error states and empty states differ from successful responses, and why TypeScript union types document these possibilities."
     },
     {
       "id": "5.4",
       "title": "API Proxies: Why Your Frontend Never Talks Directly to APIs",
-      "content": "In institutional trading, a buy-side firm doesn't send orders directly to the exchange. Orders go through a broker-dealer who adds routing, compliance checks, and credentials. The firm's identity stays private.\n\nWeb applications work the same way. Your frontend (the browser) doesn't call external APIs directly because that would expose API keys in browser-visible JavaScript. Instead, a **proxy** sits in between — a server-side function that adds credentials and forwards the request. You built this pattern in both your calculators.",
+      "content": "In institutional trading, a buy-side firm doesn't send orders directly to the exchange. Orders go through a broker-dealer who adds routing, compliance checks, and credentials. The firm's identity stays private.\n\nWeb applications work the same way. A frontend (the browser) doesn't call external APIs directly because that would expose API keys in browser-visible JavaScript. Instead, a **proxy** sits in between — a server-side function that adds credentials and forwards the request. The Artemis frontend uses two different proxy patterns for its two backend services.",
       "personalExample": {
-        "repoName": "artemis-dcf-calculator",
-        "filePath": "vite.config.ts",
+        "repoName": "artemis-frontend",
+        "filePath": "src/api/auth.ts",
         "language": "TypeScript",
-        "codeSnippet": "import { defineConfig, loadEnv } from 'vite'\nimport react from '@vitejs/plugin-react'\n\nexport default defineConfig(({ mode }) => {\n  const env = loadEnv(mode, process.cwd(), '')\n\n  return {\n    plugins: [react()],\n    server: {\n      proxy: {\n        '/api/artemis': {\n          target: 'https://data-svc.artemisxyz.com',\n          changeOrigin: true,\n          rewrite: (path) => {\n            const cleaned = path.replace(/^\\/api\\/artemis/, '')\n            const separator = cleaned.includes('?') ? '&' : '?'\n            return `${cleaned}${separator}APIKey=${env.ARTEMIS_API_KEY}`\n          },\n        },\n      },\n    },\n  }\n})",
+        "codeSnippet": "import * as jose from 'jose'\n\nexport function rot13(message: string) {\n  return message.replace(/[a-z]/gi, letter =>\n    String.fromCharCode(\n      letter.charCodeAt(0) + (letter.toLowerCase() <= 'm' ? 13 : -13)\n    )\n  )\n}\n\nasync function getToken() {\n  const WEBTOKEN_JWT_EXPIRES_IN = '1d'\n  const TOKEN_SEED = rot13(process.env.NEXT_PUBLIC_ENCRYPTED_TOKEN_SEED || '')\n\n  const secret = new TextEncoder().encode(TOKEN_SEED)\n  const alg = 'HS256'\n\n  const jwt = await new jose.SignJWT({})\n    .setProtectedHeader({ alg })\n    .setIssuedAt()\n    .setExpirationTime(WEBTOKEN_JWT_EXPIRES_IN)\n    .sign(secret)\n\n  return jwt\n}\n\nexport async function getAuthenticatedFetchHeaders() {\n  const token = await getToken()\n  return {\n    'X-Art-Webtoken': token\n  }\n}",
         "annotations": {
-          "1": "loadEnv reads .env files — this is how the proxy gets the API key",
-          "5": "env contains all environment variables from .env files",
-          "10": "proxy configuration — intercepts requests matching '/api/artemis'",
-          "11": "Any request to /api/artemis/... gets intercepted by this proxy",
-          "12": "target is the real API server. The proxy forwards requests here.",
-          "13": "changeOrigin: true rewrites the Host header — makes the proxy request look like it's from the target",
-          "14": "rewrite transforms the URL path before forwarding",
-          "15": "Strip the /api/artemis prefix — the real API doesn't have this prefix",
-          "17": "Inject the API key as a query parameter. The key comes from .env, never from the browser."
+          "1": "jose is a JWT (JSON Web Token) library — industry standard for API authentication",
+          "3": "rot13 is a simple obfuscation — decodes the encrypted token seed from environment variables",
+          "11": "getToken() generates a fresh JWT every time — signed with HMAC-SHA256 (HS256)",
+          "12": "Token expires in 1 day — limits the damage if a token is intercepted",
+          "13": "TOKEN_SEED comes from an environment variable, decoded with rot13 — not stored in plaintext",
+          "18": "SignJWT creates a signed token: header (algorithm) + payload (issued at, expiration) + signature",
+          "21": "setExpirationTime ensures the token is only valid for 24 hours",
+          "27": "getAuthenticatedFetchHeaders() is called before every API request in the Artemis frontend",
+          "29": "X-Art-Webtoken is a custom header — the backend validates this token on every request"
         },
-        "explanation": "This is the development proxy. When your frontend calls /api/artemis/v2/data/PRICE?symbols=eq-pypl, Vite intercepts it, strips the /api/artemis prefix, adds the API key from .env, and forwards to https://data-svc.artemisxyz.com/v2/data/PRICE?symbols=eq-pypl&APIKey=xxx. Your frontend code never sees the API key. In production, the same job is done by the Vercel serverless function."
+        "explanation": "This is the Artemis frontend's authentication layer. Every API call includes a JWT token in the X-Art-Webtoken header. The token is generated client-side using a secret from environment variables (obfuscated with rot13). The backend verifies this token to ensure the request comes from an authorized Artemis frontend instance. This is a proxy-like pattern — the auth layer sits between the UI code and the raw HTTP request, injecting credentials automatically."
       },
       "artemisExample": {
-        "repoName": "artemis-mstr-calculator",
-        "filePath": "vite.config.ts",
-        "language": "TypeScript",
-        "codeSnippet": "import { defineConfig } from 'vite'\nimport react from '@vitejs/plugin-react'\n\nexport default defineConfig({\n  plugins: [react()],\n  server: {\n    proxy: {\n      '/api/microstrategy': {\n        target: 'https://api.microstrategy.com',\n        changeOrigin: true,\n        rewrite: (path) => path.replace(/^\\/api\\/microstrategy/, ''),\n      },\n    },\n  },\n})",
+        "repoName": "artemis-frontend",
+        "filePath": "next.config.js",
+        "language": "JavaScript",
+        "codeSnippet": "const nextConfig = {\n  async rewrites() {\n    return [\n      {\n        source: '/ingest/static/:path*',\n        destination: 'https://us-assets.i.posthog.com/static/:path*'\n      },\n      {\n        source: '/ingest/:path*',\n        destination: 'https://us.i.posthog.com/:path*'\n      },\n      {\n        source: '/ingest/decide',\n        destination: 'https://us.i.posthog.com/decide'\n      }\n    ]\n  },\n  async redirects() {\n    return [\n      {\n        source: '/dashboard',\n        destination: '/home',\n        permanent: false\n      },\n      {\n        source: '/developers',\n        destination: '/developer-activity',\n        permanent: false\n      }\n    ]\n  }\n}",
         "annotations": {
-          "8": "'/api/microstrategy' — this proxy pattern mirrors the DCF calculator's Artemis proxy",
-          "9": "MicroStrategy API at api.microstrategy.com — no API key needed (public endpoint)",
-          "10": "changeOrigin prevents CORS issues by making the request appear to come from microstrategy.com",
-          "11": "Simpler rewrite — just strip the prefix, no API key injection needed"
+          "2": "rewrites() defines server-side URL rewrites — the browser never sees the real destination",
+          "5": "Any request to /ingest/static/* is silently forwarded to PostHog's CDN",
+          "6": ":path* is a wildcard — captures everything after /ingest/static/ and passes it through",
+          "9": "All /ingest/* requests go to PostHog (analytics service) — proxied through the Artemis domain",
+          "13": "/ingest/decide is a specific PostHog endpoint — given its own rewrite for exact matching",
+          "18": "redirects() sends the browser to a new URL — the user sees the URL change (unlike rewrites)",
+          "21": "/dashboard redirects to /home — old URL still works but points users to the new location",
+          "23": "permanent: false means 302 (temporary) redirect — search engines keep indexing the old URL"
         },
-        "explanation": "The MSTR calculator's proxy is simpler — the MicroStrategy API is public, so no API key injection is needed. The proxy still serves a purpose: it avoids CORS restrictions (the browser blocks cross-origin requests by default) and keeps the real API URL out of your frontend code. Same pattern, simpler configuration."
+        "explanation": "Next.js rewrites are the Artemis frontend's proxy pattern. When the browser sends analytics data to /ingest/..., Next.js rewrites it to PostHog's servers (us.i.posthog.com). The browser thinks it's talking to app.artemis.xyz, but the data goes to PostHog. This avoids ad-blockers (which block PostHog's domain) and keeps third-party domains out of browser network logs. Redirects work differently — they tell the browser to go to a new URL, which is used for legacy URL migration."
       },
       "analogy": {
         "financeConcept": "Broker-dealer intermediary: Buy-side firm -> Broker (adds routing, compliance, credentials) -> Exchange",
-        "techConcept": "API proxy: Browser -> Proxy (adds API key, rewrites URL) -> External API",
-        "explanation": "Both add a trusted intermediary. The broker adds the firm's exchange credentials without the portfolio manager needing to know them. The proxy adds the API key without the browser needing to see it. In both cases, the intermediary provides security (credential management) and abstraction (the client doesn't need to know the underlying routing details)."
+        "techConcept": "API proxy: Browser -> Next.js rewrite (rewrites URL, adds auth) -> External API",
+        "explanation": "Both add a trusted intermediary. The broker adds the firm's exchange credentials without the portfolio manager needing to know them. The proxy adds authentication headers and rewrites URLs without the browser needing to see the real API endpoints. In both cases, the intermediary provides security (credential management) and abstraction (the client doesn't need to know the underlying routing details)."
       },
-      "reflection": "Your DCF calculator and MSTR calculator both use proxies, but for different reasons. The DCF calculator's proxy adds an API key (security). The MSTR calculator's proxy avoids CORS (browser restrictions). What would happen if you removed the proxy from each — would they still work? Why or why not?"
+      "reflection": "The Artemis frontend uses two proxy patterns: JWT auth headers (for its own API) and Next.js rewrites (for PostHog analytics). Why use rewrites for PostHog instead of calling PostHog directly? Think about ad-blockers, CORS, and the difference between rewriting a URL server-side versus redirecting the browser."
     },
     {
       "id": "5.5",
@@ -218,7 +227,7 @@
     {
       "id": "5.6",
       "title": "CORS: Why Browsers Block Cross-Origin Requests",
-      "content": "Imagine you're at a brokerage and you try to access another firm's internal trading system from your terminal. Their firewall blocks you — not because you're a bad actor, but because their security policy only allows traffic from their own network. This is the same principle behind **CORS** (Cross-Origin Resource Sharing).\n\nBrowsers enforce a security policy called the **Same-Origin Policy**: JavaScript on your website can only make requests to *your* server by default. If your frontend at `artemis-dcf-calculator.vercel.app` tries to call `data-svc.artemisxyz.com` directly, the browser blocks it. CORS is the mechanism for servers to explicitly allow cross-origin requests from trusted domains.",
+      "content": "Imagine you're at a brokerage and you try to access another firm's internal trading system from your terminal. Their firewall blocks you — not because you're a bad actor, but because their security policy only allows traffic from their own network. This is the same principle behind **CORS** (Cross-Origin Resource Sharing).\n\nBrowsers enforce a security policy called the **Same-Origin Policy**: JavaScript on your website can only make requests to *your* server by default. If a frontend at `app.artemis.xyz` tries to call `api.artemisxyz.com` directly, the browser blocks it unless the server explicitly allows it. CORS is the mechanism for servers to explicitly allow cross-origin requests from trusted domains.",
       "personalExample": {
         "repoName": "artemis-backend",
         "filePath": "artemis/settings.py",
@@ -248,121 +257,124 @@
           "8": "X_FORWARDED_HOST handles reverse proxy headers (Heroku/load balancer setup)",
           "9": "SSL header tells Django to trust HTTPS when behind a proxy"
         },
-        "explanation": "This is the production CORS configuration. Only app.artemisanalytics.com and app.artemis.xyz can make browser-based API calls to api.artemisxyz.com. If someone builds a website at evil-site.com and tries to call the Artemis API from JavaScript, the browser will block it. This is why your DCF calculator uses a proxy — your frontend domain isn't in this allowlist, so you route through your own server instead."
+        "explanation": "This is the production CORS configuration. Only app.artemisanalytics.com and app.artemis.xyz can make browser-based API calls to api.artemisxyz.com. If someone builds a website at evil-site.com and tries to call the Artemis API from JavaScript, the browser will block it. The Artemis frontend uses authenticated fetch headers (the JWT token from auth.ts) to identify itself, and the CORS configuration ensures only trusted frontends can make those calls."
       },
       "analogy": {
         "financeConcept": "Firewall rules: 'Only accept connections from our internal network (10.0.0.0/8) and partner VPNs (Goldman, JPM)'",
         "techConcept": "CORS policy: 'Only accept browser requests from https://app.artemis.xyz and https://app.artemisanalytics.com'",
         "explanation": "Both define trusted access lists. A firewall blocks unauthorized network connections. CORS blocks unauthorized browser requests. Both exist because you can't trust every incoming connection — you need explicit allowlists. The key difference: CORS is enforced by the browser (client-side), while firewalls are enforced by the network (server-side)."
       },
-      "deepDive": "### Why Proxies Bypass CORS\n\nCORS only applies to **browser** requests. When your Vite dev server or Vercel serverless function makes a request to the Artemis API, it's a **server-to-server** request — no browser involved, no CORS restriction.\n\nThis is exactly why the proxy pattern works:\n1. Browser makes request to YOUR server: `/api/artemis/v2/data/PRICE` (same origin = no CORS)\n2. Your server makes request to Artemis: `https://data-svc.artemisxyz.com/v2/data/PRICE` (server-to-server = no CORS)\n3. Your server returns the response to the browser\n\nThe browser never directly contacts the Artemis API, so CORS never applies. This is the same reason a broker-dealer can connect to exchanges that retail traders can't access directly — the intermediary has the proper network access.",
-      "reflection": "The CORS allowlist only includes app.artemisanalytics.com and app.artemis.xyz. Your DCF calculator at artemis-dcf-calculator.vercel.app is NOT in this list. How does your app still work? Trace the request path from your browser through the proxy to the Artemis API."
+      "deepDive": "### Why Proxies Bypass CORS\n\nCORS only applies to **browser** requests. When a Next.js server or a Vercel serverless function makes a request to the Artemis API, it's a **server-to-server** request — no browser involved, no CORS restriction.\n\nThis is exactly why the proxy pattern works:\n1. Browser makes request to YOUR server: `/ingest/...` (same origin = no CORS)\n2. Your server makes request to PostHog: `https://us.i.posthog.com/...` (server-to-server = no CORS)\n3. Your server returns the response to the browser\n\nThe browser never directly contacts the external service, so CORS never applies. This is the same reason a broker-dealer can connect to exchanges that retail traders can't access directly — the intermediary has the proper network access.",
+      "reflection": "The CORS allowlist only includes app.artemisanalytics.com and app.artemis.xyz. If a third-party developer builds a tool that needs Artemis data, their frontend domain is NOT in this list. How would they access the API? Think about the difference between browser-based access (CORS applies) and server-based access (CORS doesn't apply), and why Artemis offers API keys for programmatic access."
     },
     {
       "id": "5.7",
       "title": "SWR: Smart Data Fetching with Caching",
-      "content": "A Bloomberg terminal doesn't re-download all market data every time you glance at the screen. It caches recent data and refreshes in the background. If the network drops, it shows the last known prices rather than a blank screen. This is exactly what **SWR** (stale-while-revalidate) does for your web applications.\n\nSWR is the data-fetching library used in both your calculators. It caches API responses, refreshes them on a schedule, retries on failure, and shows stale data while fetching fresh data. Let's see how you use it.",
+      "content": "A Bloomberg terminal doesn't re-download all market data every time you glance at the screen. It caches recent data and refreshes in the background. If the network drops, it shows the last known prices rather than a blank screen. This is exactly what **SWR** (stale-while-revalidate) does for web applications.\n\nSWR is the data-fetching library used in the Artemis frontend. It caches API responses, refreshes them on a schedule, retries on failure, and shows stale data while fetching fresh data. Let's see how the Artemis app uses it to fetch comparables data and price radar data.",
       "personalExample": {
-        "repoName": "artemis-mstr-calculator",
-        "filePath": "src/hooks/useMSTRData.ts",
+        "repoName": "artemis-frontend",
+        "filePath": "src/hooks/useComparablesData.ts",
         "language": "TypeScript",
-        "codeSnippet": "import useSWR from 'swr';\nimport { fetchCombinedData, type CombinedData } from '../lib/api';\nimport { REFRESH_INTERVAL } from '../lib/constants';\n\nexport function useMSTRData() {\n  const { data, error, isLoading, isValidating, mutate } = useSWR<CombinedData>(\n    'mstr-combined-data',\n    fetchCombinedData,\n    {\n      refreshInterval: REFRESH_INTERVAL,\n      revalidateOnFocus: true,\n      dedupingInterval: 10000,\n      errorRetryCount: 3,\n      errorRetryInterval: 5000,\n    }\n  );\n\n  return {\n    data,\n    isLoading,\n    isValidating,\n    isError: !!error,\n    error,\n    refresh: mutate,\n    lastUpdated: data ? new Date() : null,\n    source: data?.source ?? 'unknown',\n  };\n}",
+        "codeSnippet": "export const useComparablesData = ({ tabConfig }: UseComparablesDataProps) => {\n  const { assetMetadata, isAssetMetadataReady } = useAssetCategories()\n\n  const swrKey = useMemo(\n    () => (tabConfig.value ? ['comparables-metrics', tabConfig.value] : null),\n    [tabConfig.value]\n  )\n\n  const {\n    data: rawData,\n    isLoading: isSWRLoading,\n    error\n  } = useSWR<ComparablesApiResponse>(\n    swrKey,\n    async () => {\n      const url = `${URL.FASTAPI_URL}${endpoints.COMPARABLES}?sector=${tabConfig.value}`\n      const headers = await getAuthenticatedFetchHeaders()\n      const response = await fetch(url, { headers })\n\n      if (!response.ok) {\n        throw new Error(\n          `Failed to fetch comparables data for sector ${tabConfig.value}`\n        )\n      }\n\n      return response.json()\n    },\n    {\n      revalidateOnFocus: false,\n      revalidateOnReconnect: false\n    }\n  )\n\n  const isLoading = isSWRLoading || !isAssetMetadataReady\n\n  return {\n    data,\n    isLoading,\n    loadingStates,\n    error,\n    metrics,\n    assets\n  }\n}",
         "annotations": {
-          "1": "Import useSWR — the core hook from the SWR library",
-          "2": "Import your data-fetching function (the 'how') and its return type",
-          "3": "REFRESH_INTERVAL is 60000 (60 seconds) — defined in constants.ts",
-          "6": "useSWR takes: a cache key, a fetcher function, and configuration options",
-          "7": "'mstr-combined-data' is the cache key — like a database table name for cached data",
-          "8": "fetchCombinedData is the function that actually calls the APIs",
-          "10": "refreshInterval: 60s — automatically re-fetch every minute (live market data!)",
-          "11": "revalidateOnFocus: true — re-fetch when the user switches back to this tab",
-          "12": "dedupingInterval: 10s — if two components request the same data within 10s, only one API call fires",
-          "13": "errorRetryCount: 3 — retry up to 3 times on failure before giving up",
-          "14": "errorRetryInterval: 5s — wait 5 seconds between retries",
-          "22": "!!error converts the error object to a boolean (true if error exists)",
-          "24": "mutate lets you manually trigger a refresh — exposed as 'refresh'"
+          "1": "Custom hook for fetching sector comparables — used in the Artemis comparables table",
+          "2": "Pull asset metadata from context — needed to enrich the API response with display names",
+          "4": "SWR key is an array: ['comparables-metrics', 'perpetuals']. Different sectors = different cache entries.",
+          "5": "Conditional key: if tabConfig.value is falsy, key is null — SWR won't fetch (disabled)",
+          "13": "useSWR<ComparablesApiResponse> — generic type tells TypeScript what shape the data will be",
+          "14": "First arg is the cache key, second is the fetcher function",
+          "16": "Build the URL dynamically: /comparables?sector=perpetuals (or lending, bridges, etc.)",
+          "17": "getAuthenticatedFetchHeaders() adds the JWT token — every request is authenticated",
+          "20": "Throw on non-OK response — SWR catches this and sets the error state",
+          "28": "revalidateOnFocus: false — don't re-fetch when user switches browser tabs",
+          "29": "revalidateOnReconnect: false — don't re-fetch when network reconnects",
+          "32": "Combine SWR loading with metadata readiness — both must be ready before showing data"
         },
-        "explanation": "This hook is your MSTR calculator's Bloomberg terminal equivalent. It fetches BTC price and MSTR holdings, caches the result, refreshes every 60 seconds, retries on failure, and deduplicates concurrent requests. The caller gets clean properties: data, isLoading, isError. No complex state management needed — SWR handles all the edge cases."
+        "explanation": "This hook fetches comparables data for DeFi sectors (perpetuals, lending, bridges, etc.). The SWR cache key includes the sector name, so switching from 'perpetuals' to 'lending' triggers a new fetch, while switching back uses the cache. The conditional key (null when no sector selected) prevents unnecessary requests. The hook also waits for asset metadata to be ready before declaring loading complete — a pattern for composing multiple async data sources."
       },
       "artemisExample": {
-        "repoName": "artemis-dcf-calculator",
-        "filePath": "src/hooks/useArtemisFinancials.ts",
+        "repoName": "artemis-frontend",
+        "filePath": "src/hooks/usePriceRadarData.ts",
         "language": "TypeScript",
-        "codeSnippet": "const ARTEMIS_BASE = '/api/artemis';\n\nasync function artemisFetch<T>(path: string): Promise<T> {\n  const res = await fetch(`${ARTEMIS_BASE}${path}`);\n  if (!res.ok) throw new Error(`Artemis API error: ${res.status}`);\n  return res.json() as Promise<T>;\n}\n\nexport function useArtemisIncomeStatements(ticker: string | null) {\n  return useSWR(\n    ticker ? `artemis-income-${ticker}` : null,\n    async () => {\n      const data = await artemisFetch<ArtemisMetricRow[]>(\n        `/equities/financials/eq-${ticker!.toLowerCase()}/income_statement/?period=quarterly`\n      );\n      return mapArtemisIncome(data);\n    },\n    { refreshInterval: CACHE_FINANCIALS, revalidateOnFocus: false }\n  );\n}",
+        "codeSnippet": "const fetchPriceData = async (\n  symbols: string[],\n  startDate: string,\n  endDate: string\n): Promise<ChartDataV2> => {\n  const symbolsString = symbols.join(',')\n  const url = `${URL.FASTAPI_URL}${endpoints.V2_DATA}price?symbols=${symbolsString}&startDate=${startDate}&endDate=${endDate}`\n  const headers = await getAuthenticatedFetchHeaders()\n  const response = await fetch(url, { headers })\n  if (!response.ok) {\n    throw new Error(`Failed to fetch price data: ${response.statusText}`)\n  }\n  return response.json()\n}\n\nexport const usePriceRadarData = ({ symbols }: UsePriceRadarDataProps) => {\n  const { data: currentPriceData, isLoading: isLoadingCurrent } =\n    useSWR<ChartDataV2>(\n      symbols.length > 0 ? ['price-radar-current', symbols.join(',')] : null,\n      () => fetchPriceData(symbols, date1D, currentDate)\n    )\n\n  const { data: price7DData, isLoading: isLoading7D } = useSWR<ChartDataV2>(\n    symbols.length > 0 ? ['price-radar-7d', symbols.join(','), date7D] : null,\n    () => fetchPriceData(symbols, date7D, date7D)\n  )\n\n  const { data: marketCapData, isLoading: isLoadingMC } = useSWR<ChartDataV2>(\n    symbols.length > 0 ? ['price-radar-mc', symbols.join(',')] : null,\n    () => fetchMarketCapData(symbols)\n  )\n\n  const isLoading = isLoadingCurrent || isLoading7D || isLoadingMC\n\n  return { data, isLoading }\n}",
         "annotations": {
-          "1": "Base URL for the proxy — all requests go through /api/artemis/",
-          "3": "Generic fetch helper — <T> means 'the caller specifies the return type'",
-          "5": "Throw on non-OK responses — SWR catches this and marks the hook as errored",
-          "9": "The SWR hook for income statements — called from App.tsx",
-          "11": "Cache key includes the ticker — 'artemis-income-PYPL' vs 'artemis-income-AAPL'",
-          "12": "The fetcher is an inline async function — fetches, then transforms the data",
-          "14": "Build the full API path: /equities/financials/eq-pypl/income_statement/?period=quarterly",
-          "16": "mapArtemisIncome transforms raw API data into your internal IncomeStatement[] format",
-          "17": "CACHE_FINANCIALS is 5 minutes. Financial statements don't change every second."
+          "1": "Standalone fetcher function — separate from the SWR hook for reusability",
+          "6": "Join symbols into CSV: 'ethereum,solana,arbitrum' — the API accepts comma-separated values",
+          "7": "Build URL with path segments and query params — same pattern as getDataRoute",
+          "8": "Authenticated headers added to every request — the JWT token from auth.ts",
+          "10": "Throw on error — SWR's error handling catches this and exposes it via the error property",
+          "16": "The hook fires MULTIPLE parallel SWR requests — current price, 7D price, market cap",
+          "19": "Cache key includes the date — different dates get different cache entries",
+          "23": "Each time period gets its own SWR call — they fetch in parallel, not sequentially",
+          "28": "Market cap is a separate endpoint — different data, different SWR key",
+          "32": "Aggregate loading: isLoading is true if ANY of the parallel requests are still loading"
         },
-        "explanation": "The DCF calculator's SWR hooks are more sophisticated — they include a transformation step (mapArtemisIncome) that converts the API's raw quarterly data into your annual IncomeStatement format. The cache key includes the ticker, so switching from PYPL to AAPL gets fresh data (different key) while switching back to PYPL uses the cache (same key). The conditional key (ticker ? ... : null) means 'don't fetch anything if no ticker is selected.'"
+        "explanation": "The price radar hook demonstrates SWR's power for parallel data fetching. It fires multiple independent SWR requests (current price, 7D historical, market cap) simultaneously. Each has its own cache key, so they cache and revalidate independently. The isLoading flag is a logical OR of all sub-requests — the UI shows a loading state until ALL data arrives. This is how the Artemis app builds dashboards that pull from multiple data sources without waterfall requests."
       },
       "analogy": {
         "financeConcept": "Bloomberg terminal: caches market data locally, auto-refreshes every few seconds, shows last-known price if feed drops, deduplicates identical queries",
         "techConcept": "SWR: caches API responses locally, auto-refreshes on interval, shows stale data while revalidating, deduplicates concurrent requests",
         "explanation": "Both solve the same problem: give the user fresh data without hammering the data source. A Bloomberg terminal doesn't reconnect to the exchange for every price quote — it caches locally and updates incrementally. SWR does the same for API data. The 'stale-while-revalidate' strategy means 'show what you have immediately, fetch fresh data in the background, and update when it arrives.'"
       },
-      "reflection": "The MSTR calculator refreshes every 60 seconds (live BTC price matters). The DCF calculator refreshes every 5 minutes (financial statements update quarterly, not every second). How would you decide the right refresh interval for a given data source? Think about data volatility, API rate limits, and user expectations."
+      "reflection": "The comparables hook sets revalidateOnFocus: false (data doesn't change when you switch tabs), while usePriceRadarData uses SWR defaults (revalidate on focus). Why the difference? Think about how quickly comparables data (annual revenue, market cap ratios) changes versus spot price data. How would you decide the right revalidation strategy for a given data source?"
     },
     {
       "id": "5.8",
       "title": "Rate Limiting and Resilience: Don't Crash the Exchange",
-      "content": "Stock exchanges have circuit breakers and rate limits. If you submit too many orders per second, the exchange throttles you. If the market moves too fast, trading halts. These safeguards prevent cascading failures.\n\nAPIs have the same safeguards. **Rate limiting** caps how many requests you can make per time period. If you exceed the limit, you get a 429 (Too Many Requests) status code. Your DAT Monitor's SEC EDGAR client handles this elegantly — with retry logic, backoff, and proper identification.",
+      "content": "Stock exchanges have circuit breakers and rate limits. If you submit too many orders per second, the exchange throttles you. If the market moves too fast, trading halts. These safeguards prevent cascading failures.\n\nAPIs have the same safeguards. **Rate limiting** caps how many requests you can make per time period. If you exceed the limit, you get a 429 (Too Many Requests) status code. The Artemis backend uses both caching and retry policies to handle high request volumes gracefully.",
       "personalExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "scraper/fetcher.py",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/cache/decorator.py",
         "language": "Python",
-        "codeSnippet": "SEC_SUBMISSIONS_URL = \"https://data.sec.gov/submissions/CIK{cik}.json\"\nSEC_ARCHIVES_URL = (\n    \"https://www.sec.gov/Archives/edgar/data/{cik_num}/{accession}/{doc}\"\n)\n\n# SEC requires a descriptive User-Agent with contact email\nUSER_AGENT = \"DAT-Monitor/1.0 (anthony.lin@artemisanalytics.xyz)\"\n\n# Minimum delay between SEC requests (SEC allows 10 req/sec)\n_REQUEST_DELAY_SECONDS = 0.11\n\n_last_request_time: float = 0.0\n\ndef _sec_request(url: str, retries: int = 3) -> str:\n    global _last_request_time\n\n    last_error = None\n    for attempt in range(retries):\n        delay = _REQUEST_DELAY_SECONDS * (attempt + 1)\n        elapsed = time.monotonic() - _last_request_time\n        if elapsed < delay:\n            time.sleep(delay - elapsed)\n\n        req = urllib.request.Request(url)\n        req.add_header(\"User-Agent\", USER_AGENT)\n        req.add_header(\"Accept\", \"application/json, text/html, */*\")\n\n        try:\n            with urllib.request.urlopen(req, timeout=30) as resp:\n                _last_request_time = time.monotonic()\n                if resp.status != 200:\n                    raise ValueError(f\"SEC EDGAR returned status {resp.status}\")\n                raw = resp.read()\n                return raw.decode(\"utf-8\", errors=\"replace\")\n        except urllib.error.HTTPError as e:\n            last_error = e\n            if e.code in (429, 500, 502, 503, 504):\n                logger.warning(\"SEC EDGAR HTTP %d, retrying (%d/%d)\", e.code, attempt + 1, retries)\n                time.sleep(2 ** attempt)\n                continue\n            raise ValueError(f\"SEC EDGAR HTTP {e.code}: {e.reason}\") from e\n\n    raise ValueError(f\"SEC EDGAR failed after {retries} retries: {last_error}\")",
+        "codeSnippet": "from django.core.cache import caches\nfrom django.views.decorators.cache import cache_control\nfrom django_redis.exceptions import ConnectionInterrupted\nfrom redis import RedisError\n\nONE_HOUR = 60 * 60\nFIVE_MINUTES = 5 * 60\n\ndef cache_endpoint(\n    ttl_in_seconds,\n    *,\n    allow_cloudflare_caching: bool,\n    ignored_params=None,\n):\n    from artemis.auth import auth_client\n    DEFAULT_IGNORED_PARAMS = [auth_client.EMAIL_PARAM] + auth_client.API_KEY_PARAMS\n    if ignored_params is None:\n        ignored_params = DEFAULT_IGNORED_PARAMS\n\n    def decorator(func):\n        def wrapper(*args, **kwargs):\n            cache = caches[\"default\"]\n            query_params = dict(sorted(args[1].GET.items()))\n            invalidate_cache = False\n            if \"INVALIDATE_CACHE\" in query_params:\n                del query_params[\"INVALIDATE_CACHE\"]\n                invalidate_cache = True\n\n            if ignored_params:\n                for param in ignored_params:\n                    query_params.pop(param, None)\n\n            key = f\"{func.__name__}:{args[1].method}:{args[1].path}:{query_params}\"\n            if not invalidate_cache:\n                try:\n                    response = cache.get(key)\n                    if response:\n                        return response\n                except (ConnectionInterrupted, RedisError):\n                    logger.exception(\"endpoint cache fetch error\")\n\n            response = func(*args, **kwargs)\n\n            try:\n                cache.set(key, response, ttl_in_seconds)\n            except Exception:\n                logger.exception(\"endpoint cache set error\")\n\n            return response\n\n        if allow_cloudflare_caching:\n            wrapper = cache_control(public=True, max_age=ttl_in_seconds)(wrapper)\n\n        return wrapper\n    return decorator",
         "annotations": {
-          "1": "SEC API URL templates — {cik} is replaced with the company's CIK number",
-          "6": "SEC REQUIRES a descriptive User-Agent — they block requests without proper identification",
-          "7": "Your User-Agent includes your name and email — SEC compliance requirement",
-          "9": "0.11 seconds between requests = ~9 req/sec (just under the 10 req/sec SEC limit)",
-          "11": "_last_request_time tracks when the last request was sent — for rate limit enforcement",
-          "14": "Retry up to 3 times — defensive against transient network issues",
-          "18": "Increase delay on retries: 0.11s, 0.22s, 0.33s — progressive backoff",
-          "19": "Calculate how long since last request — only sleep if we're going too fast",
-          "24": "Add the User-Agent header — without this, SEC returns 403 Forbidden",
-          "29": "timeout=30 seconds — don't hang forever if the SEC server is slow",
-          "36": "Retry on 429 (rate limited), 500-504 (server errors). Don't retry on 400/403 (our fault).",
-          "38": "Exponential backoff: 1s, 2s, 4s — gives the server time to recover"
+          "1": "Django cache framework — abstracts Redis, Memcached, or local memory caching",
+          "3": "ConnectionInterrupted handles Redis going down — cache failures shouldn't crash the API",
+          "6": "Named constants: ONE_HOUR = 3600 seconds. Readable vs magic numbers.",
+          "9": "cache_endpoint is a decorator factory — it takes TTL and config, returns a decorator",
+          "15": "Auth params are ignored by default — different users share the same cached response",
+          "16": "Stripped from cache key: email, API key. So user A's cached response is reused for user B.",
+          "23": "Sort query params for consistent cache keys — ?a=1&b=2 and ?b=2&a=1 produce the same key",
+          "25": "INVALIDATE_CACHE is a special param — lets admins force a fresh response",
+          "32": "Cache key format: function_name:GET:/v2/data/PRICE:{symbols: 'ethereum'}",
+          "36": "Try cache first — if hit, return immediately without running the view function",
+          "39": "Cache errors are logged but don't crash — the request falls through to the actual handler",
+          "44": "Set cache after computing the response — next request with same params gets the cached version",
+          "49": "Cloudflare caching adds Cache-Control headers — CDN-level caching on top of Redis"
         },
-        "explanation": "This is production-grade HTTP client code. It respects the SEC's rate limit (0.11s delay between requests), identifies itself properly (User-Agent), retries transient failures with exponential backoff, and fails loudly on permanent errors. This is exactly how institutional systems interact with exchanges — politely, within limits, and with proper error handling."
+        "explanation": "This is Artemis's production caching decorator. It wraps any API endpoint with a two-layer cache: Redis (server-side, shared across requests) and optionally Cloudflare (CDN-level, shared across geographic regions). Auth parameters are stripped from the cache key so all users share cached responses — a huge performance optimization. If Redis goes down, the decorator gracefully falls through to the actual endpoint. This is the rate-limiting counterpart: instead of rejecting excess requests, serve them from cache."
       },
       "artemisExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "js/services/api.js",
-        "language": "JavaScript",
-        "codeSnippet": "const ASSET_IDS = {\n    BTC: 'bitcoin',\n    ETH: 'ethereum',\n    SOL: 'solana',\n    HYPE: 'hyperliquid',\n    BNB: 'binancecoin'\n};\n\nconst cache = new Map();\nconst CACHE_TTL = 60_000;\n\nfunction getCached(token) {\n    const entry = cache.get(token);\n    if (entry && (Date.now() - entry.ts) < CACHE_TTL) {\n        return entry.price;\n    }\n    return null;\n}\n\nfunction setCache(token, price) {\n    cache.set(token, { price, ts: Date.now() });\n}\n\nasync function _fetchWithFallback(fetchers, onSuccess) {\n    for (const { fn, label } of fetchers) {\n        try {\n            const result = await fn();\n            if (result !== null) {\n                if (onSuccess) onSuccess(result);\n                return result;\n            }\n        } catch (err) {\n            console.warn(`${label}:`, err.message);\n        }\n    }\n    return null;\n}\n\nexport async function fetchPrice(token) {\n    const cached = getCached(token);\n    if (cached !== null) return cached;\n\n    return _fetchWithFallback([\n        { fn: () => fetchArtemisPrice(token), label: `Artemis failed for ${token}` },\n        { fn: () => fetchCoinGeckoPrice(token), label: `CoinGecko failed for ${token}` },\n    ], price => setCache(token, price));\n}",
+        "repoName": "artemis-backend",
+        "filePath": "artemis_dagster/extract_load/primary_sources/aave/extract_aave.py",
+        "language": "Python",
+        "codeSnippet": "from dagster import (\n    BackfillPolicy,\n    DailyPartitionsDefinition,\n    Output,\n    RetryPolicy,\n    asset,\n)\nfrom artemis.utils.lending import (\n    Aave_Fork,\n    get_historical_deposits_borrows,\n)\nfrom artemis.utils.rpc import Chain, get_url\n\naave_daily_partitions_def = DailyPartitionsDefinition(start_date=\"2020-12-03\")\n\n@asset(\n    key_prefix=[\"PROD_LANDING\"],\n    retry_policy=RetryPolicy(max_retries=5, delay=5),\n    io_manager_key=\"snowflake_landing_io_manager\",\n    partitions_def=aave_daily_partitions_def,\n    backfill_policy=BackfillPolicy.single_run(),\n)\ndef raw_aave_v2_ethereum_borrows_deposits_revenue(context) -> Output[pd.DataFrame]:\n    start_date, end_date = context.partition_key_range\n    chain = Chain.ETHEREUM\n    aave = Aave_Fork(Protocols.AAVE_V2, chain, start_date, end_date)\n    df_raw = get_historical_deposits_borrows(aave)\n    data = df_raw.to_json(orient=\"records\", default_handler=str)\n    return wrap_response_in_default_output(response=data, url=get_url(chain))",
         "annotations": {
-          "1": "Mapping from your internal token symbols to API-specific identifiers",
-          "9": "In-memory cache using a Map — stores {price, timestamp} per token",
-          "10": "60-second TTL — prices are stale after 1 minute",
-          "12": "Cache check: if data exists AND is younger than TTL, return it without making an API call",
-          "19": "Cache setter: store the price with the current timestamp",
-          "23": "_fetchWithFallback tries each data source in order — first success wins",
-          "24": "Iterate through fetchers (Artemis first, CoinGecko second)",
-          "27": "If a result is non-null, cache it and return",
-          "30": "Log the error as a warning (not fatal) and try the next source",
-          "37": "fetchPrice: check cache first, then try the fallback chain"
+          "1": "Dagster is an orchestration framework — schedules and monitors data pipeline jobs",
+          "5": "RetryPolicy is Dagster's built-in retry mechanism — declarative, not manual retry loops",
+          "14": "DailyPartitionsDefinition means one partition per day since Dec 2020 — ~1,800+ partitions",
+          "16": "@asset decorator turns this function into a tracked data pipeline step",
+          "18": "RetryPolicy(max_retries=5, delay=5) — retry up to 5 times with 5-second delay between attempts",
+          "19": "io_manager_key routes the output to Snowflake — the data warehouse",
+          "21": "BackfillPolicy.single_run() allows efficient bulk processing of historical data",
+          "23": "The function extracts Aave lending data for one date range partition",
+          "24": "partition_key_range gives (start_date, end_date) — Dagster manages the date windowing",
+          "27": "Aave_Fork wraps the RPC calls to the Aave smart contracts — blockchain data extraction",
+          "29": "Convert DataFrame to JSON for Snowflake ingestion — serialization for storage"
         },
-        "explanation": "This is the DAT Monitor's resilience pattern: cache first (avoid unnecessary requests), then try the primary source (Artemis), and fall back to the secondary (CoinGecko). If both fail, return null. This mirrors how trading systems handle market data — primary feed first, backup feed second, and never crash if both are down."
+        "explanation": "This is Artemis's data pipeline for extracting Aave DeFi lending data from the blockchain. The RetryPolicy(max_retries=5, delay=5) is the resilience pattern — if an RPC call to Ethereum fails (network timeout, rate limit, node error), Dagster automatically retries up to 5 times with a 5-second delay. Unlike manual retry loops, this is declarative: you specify the policy, and the framework handles the retry logic. Combined with daily partitions, failed days can be retried independently without reprocessing the entire dataset."
       },
       "analogy": {
         "financeConcept": "Exchange circuit breakers: rate limits (max orders/sec), halts (server overload), fallback feeds (primary exchange down, use dark pool)",
-        "techConcept": "API resilience: rate limiting (0.11s delay), retries with backoff (429/500 handling), fallback chain (Artemis -> CoinGecko -> null)",
-        "explanation": "Both systems protect against cascading failures. An exchange rate-limits aggressive traders to prevent system overload. The SEC rate-limits scrapers to prevent EDGAR from crashing. Your code respects these limits proactively (timed delays) rather than waiting to get blocked. And like a trading desk with backup market data feeds, your app tries multiple sources before giving up."
+        "techConcept": "API resilience: caching (serve from Redis/Cloudflare), retries with delay (Dagster RetryPolicy), graceful degradation (cache miss falls through)",
+        "explanation": "Both systems protect against cascading failures. An exchange rate-limits aggressive traders to prevent system overload. The Artemis cache reduces load by serving repeated requests from memory. Dagster's retry policy handles transient RPC failures the same way a trading system retries failed order submissions. And like a trading desk with backup market data feeds, the cache decorator gracefully falls through to the live endpoint when Redis is down."
       },
-      "reflection": "The SEC EDGAR client uses exponential backoff (1s, 2s, 4s) while the DAT Monitor's price API uses a simple fallback chain. When would you use retry-with-backoff versus fallback-to-another-source? Think about whether the same data exists elsewhere versus whether the server just needs time to recover."
+      "reflection": "The Artemis backend uses two layers of caching: Redis (server-side, TTL-based) and Cloudflare (CDN-level, geographic). The Dagster pipeline uses retry policies (max_retries=5, delay=5). When would you use caching (serve the same answer faster) versus retries (try again hoping for a different result)? Think about idempotent reads versus transient write failures."
     }
   ],
   "quiz": [
     {
+      "type": "multiple-choice",
       "id": 1,
       "question": "In the Artemis backend's urls.py, what does path('chart/<slug:chart_id>/', chart.ChartView.as_view()) do?",
       "options": [
@@ -383,69 +395,73 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 2,
-      "question": "In your DCF calculator's useArtemisPrice hook, what does 'res.ok' check?",
-      "codeSnippet": "const res = await fetch(`/api/artemis/v2/data/PRICE?symbols=${symbol}`);\nif (!res.ok) return null;",
+      "question": "In the Artemis frontend's getDataRoute function, what does `url += `?symbols=${artemis_ids.join(',')}`` do?",
+      "codeSnippet": "let url = `${URL.SERVER_URL}/data/`\nurl += `${metric}/`\nurl += `?symbols=${artemis_ids.join(',')}`\nurl += `&startDate=${startDate}`",
       "options": [
-        "Whether the response body contains valid JSON",
-        "Whether the HTTP status code is in the 200-299 range (success)",
-        "Whether the API key is valid",
-        "Whether the browser is connected to the internet"
+        "It creates a new symbol in the database",
+        "It appends the symbols as a comma-separated query parameter to the URL",
+        "It encrypts the symbol names for security",
+        "It validates that the symbols exist before making the request"
       ],
       "correctAnswer": 1,
-      "explanation": "res.ok is a boolean property on the Response object that returns true when the HTTP status code is between 200 and 299 (success range). A 404 (not found) or 500 (server error) would make res.ok false. This is a quick way to check if the request succeeded before trying to parse the response.",
+      "explanation": "join(',') converts the array ['ethereum', 'solana'] into the string 'ethereum,solana', which is appended as the symbols query parameter. The resulting URL looks like /data/PRICE?symbols=ethereum,solana&startDate=2025-01-01. Query parameters are how the frontend tells the API which data to return.",
       "explanationsPerOption": [
-        "JSON validity is checked when you call res.json(). res.ok only checks the status code.",
-        "Correct! res.ok is true for status 200-299 (success), false for 400+ (client/server errors). It's the first thing you check after receiving a response.",
-        "API key validation happens on the server. The client only sees the resulting status code (200 for valid, 401/403 for invalid).",
-        "Network connectivity would cause the fetch() itself to throw an error, which the try/catch handles. res.ok is only relevant when a response is received."
+        "URL construction doesn't modify the database — it just builds the address for the HTTP request.",
+        "Correct! join(',') converts an array into a CSV string, and template literals embed it in the URL. This is how the frontend requests data for multiple assets in a single API call.",
+        "There's no encryption happening here. The symbols are sent as plaintext query parameters.",
+        "No validation happens during URL construction. The backend validates the symbols when it receives the request."
       ],
       "difficulty": "easy",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 3,
-      "question": "Why does the MicroStrategy API return price as a string ('398.50') instead of a number (398.50)?",
-      "codeSnippet": "interface RawMSTRKpiData {\n  company: string;\n  price: string;        // String!\n  ufPrice: number;      // Number!\n  marketCap: string;    // String with commas: '85,234'\n}",
+      "question": "In the Artemis frontend's charts.ts, why is ChartSeriesV2.data typed as `(number | string | null)[][] | string | null`?",
+      "codeSnippet": "export interface ChartSeriesV2 {\n  asset: string\n  metric: string\n  data: (number | string | null)[][] | string | null\n  display_name?: string | null\n}",
       "options": [
-        "Strings are faster to transmit than numbers",
-        "API data formats are often inconsistent across fields — some teams format for display, others for computation",
-        "The price changes too fast to be stored as a number",
-        "JSON doesn't support decimal numbers"
+        "TypeScript requires all fields to accept multiple types",
+        "The API can return a 2D array (success), a string (error message), or null (no data) — the union type handles all cases",
+        "It makes the code run faster by allowing any type",
+        "JSON doesn't support arrays, so a string fallback is needed"
       ],
       "correctAnswer": 1,
-      "explanation": "Real-world APIs often have inconsistent formatting because they're built by different teams over time. Some fields are formatted for human display (strings with commas: '85,234'), others for machine consumption (raw numbers: 398.50). This is why your api.ts file has a parseApiNumber() helper — to normalize these inconsistencies.",
+      "explanation": "Real-world APIs return different types depending on the outcome. Success returns a 2D array of [timestamp, value] pairs. An error might return a string message. No data returns null. TypeScript union types document all possible states so the consuming code handles each case correctly.",
       "explanationsPerOption": [
-        "Strings are actually slightly larger to transmit (quotes and escaping). The choice isn't about performance.",
-        "Correct! API inconsistency is extremely common in real-world systems. Different developers, different formatting conventions, different release dates. TypeScript interfaces document these inconsistencies so your code handles them correctly.",
-        "The speed of price changes is irrelevant to the data type. Numbers can represent rapidly changing values just fine.",
-        "JSON absolutely supports decimal numbers. 398.50 is valid JSON. The string format is a design choice by the API team, not a JSON limitation."
+        "TypeScript does not require union types — you can use specific types. Union types are a design choice to handle multiple possible responses.",
+        "Correct! The union type documents all possible API responses: data array (success), error string (failure), or null (empty). This is defensive typing that mirrors real-world API behavior.",
+        "Union types don't affect runtime performance. TypeScript types are erased at compile time — they only help with development-time type checking.",
+        "JSON fully supports arrays. The union type exists because the API returns different shapes depending on whether the request succeeded, failed, or returned empty."
       ],
       "difficulty": "easy",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 4,
-      "question": "In the DCF calculator's vite.config.ts proxy, what does changeOrigin: true do?",
-      "codeSnippet": "proxy: {\n  '/api/artemis': {\n    target: 'https://data-svc.artemisxyz.com',\n    changeOrigin: true,\n    rewrite: (path) => { ... },\n  },\n}",
+      "question": "In the Artemis frontend's next.config.js, what is the difference between rewrites() and redirects()?",
+      "codeSnippet": "async rewrites() {\n  return [{ source: '/ingest/:path*', destination: 'https://us.i.posthog.com/:path*' }]\n},\nasync redirects() {\n  return [{ source: '/dashboard', destination: '/home', permanent: false }]\n}",
       "options": [
-        "It changes the URL of the response back to the original",
-        "It rewrites the Host header to match the target server, so the request appears to come from data-svc.artemisxyz.com",
-        "It changes the API key to a different one",
-        "It redirects the browser to the target URL directly"
+        "They do the same thing — both send the user to a new URL",
+        "Rewrites change the destination server-side (browser doesn't see it), redirects tell the browser to navigate to a new URL",
+        "Rewrites are faster because they skip authentication",
+        "Redirects work in production but rewrites only work in development"
       ],
       "correctAnswer": 1,
-      "explanation": "changeOrigin: true modifies the Host header in the outgoing request to match the target (data-svc.artemisxyz.com). Without it, the Host header would say 'localhost:5173' (your dev server), which some APIs reject because they check the Host header for routing or security purposes.",
+      "explanation": "Rewrites are invisible to the browser — the URL stays the same but the server fetches from a different destination. The browser thinks it's talking to /ingest/... but the data comes from PostHog. Redirects are visible — the browser's URL bar changes from /dashboard to /home. This distinction matters for proxying (use rewrites) versus URL migration (use redirects).",
       "explanationsPerOption": [
-        "changeOrigin affects the outgoing request headers, not the response URL.",
-        "Correct! Many servers check the Host header to verify the request is intended for them. changeOrigin makes the proxy request look like it's coming from the target's own domain.",
-        "API keys are handled by the rewrite function, not changeOrigin. changeOrigin only affects the Host header.",
-        "The proxy forwards the request server-side. The browser never contacts the target directly — that's the whole point of the proxy."
+        "They are fundamentally different. Rewrites are transparent proxies; redirects are browser-visible navigation changes.",
+        "Correct! Rewrites proxy silently (browser sees /ingest/..., server fetches from PostHog). Redirects change the browser's URL bar (302/301). This is why rewrites are used for API proxying and redirects for URL migration.",
+        "Authentication is separate from rewrites/redirects. Both can work with or without auth.",
+        "Both rewrites and redirects work in all environments — development and production."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 5,
       "question": "In the Artemis auth_client.py, why is the API key checked BEFORE the email address?",
       "codeSnippet": "if artemis_api_key:\n    if not sheets_api_key.is_key_valid(artemis_api_key):\n        raise NotArtemisProUserException(\"API Key not valid\")\n    else:\n        return \"SUBSCRIPTION_STRIPE\"\n\nif email_address:\n    if email_address in whitelist:\n        return \"WHITELISTED\"",
@@ -467,6 +483,7 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 6,
       "question": "What is CORS, and why does the Artemis backend only allow requests from app.artemis.xyz?",
       "options": [
@@ -479,7 +496,7 @@
       "explanation": "CORS (Cross-Origin Resource Sharing) is a browser security mechanism. Browsers block JavaScript from making requests to a different domain unless the server explicitly allows it. The Artemis backend sets CORS_ALLOWED_ORIGINS to only allow requests from app.artemis.xyz and app.artemisanalytics.com — preventing unauthorized websites from making API calls using their users' browsers.",
       "explanationsPerOption": [
         "CORS has nothing to do with compression. It's a security policy enforced by web browsers.",
-        "Correct! CORS prevents unauthorized websites from making browser-based API calls. The allowlist says 'only these trusted frontends can call our API from a browser.' Server-to-server calls (like your proxy) bypass CORS entirely.",
+        "Correct! CORS prevents unauthorized websites from making browser-based API calls. The allowlist says 'only these trusted frontends can call our API from a browser.' Server-to-server calls (like proxies) bypass CORS entirely.",
         "CORS is not a caching mechanism. It's an access control mechanism that restricts which domains can make cross-origin browser requests.",
         "CORS doesn't block ALL requests — only cross-origin browser requests. Same-origin requests and server-to-server requests are unaffected."
       ],
@@ -487,87 +504,119 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 7,
-      "question": "In the MSTR calculator's useMSTRData hook, what does 'dedupingInterval: 10000' do?",
-      "codeSnippet": "useSWR<CombinedData>(\n  'mstr-combined-data',\n  fetchCombinedData,\n  {\n    refreshInterval: REFRESH_INTERVAL,\n    dedupingInterval: 10000,\n    errorRetryCount: 3,\n  }\n);",
+      "question": "In the Artemis frontend's useComparablesData hook, what does setting the SWR key to null do?",
+      "codeSnippet": "const swrKey = useMemo(\n  () => (tabConfig.value ? ['comparables-metrics', tabConfig.value] : null),\n  [tabConfig.value]\n)\n\nconst { data, isLoading, error } = useSWR<ComparablesApiResponse>(\n  swrKey,\n  async () => { /* fetch data */ }\n)",
       "options": [
-        "It removes duplicate data entries from the response",
-        "It waits 10 seconds before showing data to the user",
-        "If two components request the same data within 10 seconds, SWR makes only one API call instead of two",
-        "It limits the API to one request every 10 seconds total"
+        "It clears the cache for all comparables data",
+        "It causes SWR to throw an error",
+        "It tells SWR to not fetch — the request is disabled until the key becomes non-null",
+        "It fetches data with an empty query parameter"
       ],
       "correctAnswer": 2,
-      "explanation": "dedupingInterval prevents duplicate network requests. If two React components both call useMSTRData within 10 seconds, SWR recognizes they share the same cache key ('mstr-combined-data') and makes only one API call, sharing the result. This saves bandwidth and reduces API load — like how a trading desk might batch orders rather than sending them individually.",
+      "explanation": "When the SWR key is null, SWR skips the fetch entirely. This is the conditional fetching pattern: don't make the API call until all required parameters are available. Once tabConfig.value has a value (like 'perpetuals'), the key becomes ['comparables-metrics', 'perpetuals'] and SWR triggers the fetch.",
       "explanationsPerOption": [
-        "Deduping refers to API calls, not data entries. The response data isn't modified.",
-        "There's no display delay. The data appears immediately from cache if available.",
-        "Correct! Multiple components sharing the same SWR cache key will reuse one API call within the deduping window. This prevents redundant network requests when multiple components need the same data.",
-        "dedupingInterval is per-key, not global. Different SWR hooks with different keys can fire simultaneously."
+        "Setting the key to null doesn't affect the cache. It only prevents the current instance from fetching.",
+        "SWR handles null keys gracefully — it simply doesn't fetch. No error is thrown.",
+        "Correct! A null SWR key means 'don't fetch yet.' This is how you conditionally disable data fetching until prerequisites (like a selected tab) are ready.",
+        "A null key prevents the fetch entirely. It doesn't send a request with empty parameters."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 8,
-      "question": "In the DAT Monitor's SEC EDGAR client, why does the code use exponential backoff (time.sleep(2 ** attempt))?",
-      "codeSnippet": "if e.code in (429, 500, 502, 503, 504):\n    logger.warning(\"SEC EDGAR HTTP %d, retrying (%d/%d)\", e.code, attempt + 1, retries)\n    time.sleep(2 ** attempt)  # 1s, 2s, 4s\n    continue",
+      "question": "In the Artemis backend's cache_endpoint decorator, why are auth parameters (email, API key) stripped from the cache key?",
+      "codeSnippet": "DEFAULT_IGNORED_PARAMS = [auth_client.EMAIL_PARAM] + auth_client.API_KEY_PARAMS\nif ignored_params is None:\n    ignored_params = DEFAULT_IGNORED_PARAMS\nfor param in ignored_params:\n    query_params.pop(param, None)\nkey = f\"{func.__name__}:{args[1].method}:{args[1].path}:{query_params}\"",
       "options": [
-        "It makes the code run faster by reducing wait time on each retry",
-        "It progressively increases the wait time (1s, 2s, 4s) to give the server time to recover without overwhelming it",
-        "It's a random delay to avoid predictable request patterns",
-        "It doubles the number of retries each time"
+        "To prevent API keys from being logged in cache metrics",
+        "So that different users requesting the same data share the same cached response — a huge performance optimization",
+        "Because auth parameters change on every request and would prevent any cache hits",
+        "To comply with data privacy regulations"
       ],
       "correctAnswer": 1,
-      "explanation": "Exponential backoff (2^0=1s, 2^1=2s, 2^2=4s) progressively increases the delay between retries. If the server returned 429 (rate limited) or 503 (overloaded), hammering it with rapid retries would make things worse. The increasing delay gives the server breathing room to recover. This is the standard retry pattern used in financial systems, telecom, and distributed computing.",
+      "explanation": "If the cache key included the API key, User A's cached response for /data/PRICE?symbols=ethereum would not be reused for User B making the same request with a different API key. By stripping auth params, all authenticated users share one cached response per unique data query. This dramatically increases cache hit rates.",
       "explanationsPerOption": [
-        "Exponential backoff INCREASES wait time (1s -> 2s -> 4s), not decreases. The point is to be more patient, not less.",
-        "Correct! 2^0=1s, 2^1=2s, 2^2=4s. Each retry waits longer, giving the server time to recover. This prevents a 'thundering herd' scenario where many clients retry simultaneously and overwhelm the server.",
-        "Exponential backoff is deterministic (2^attempt), not random. Jitter (adding randomness) is sometimes added on top, but the base pattern is exponential.",
-        "2 ** attempt calculates the DELAY, not the retry count. The retry count is fixed at 3."
+        "While not logging keys is good practice, that's not why they're removed from the cache key. The purpose is cache sharing.",
+        "Correct! Stripping auth params means the cache key is based only on the data being requested, not who is requesting it. This means one cache entry serves all users asking for the same data — massively reducing database load.",
+        "Auth parameters are relatively stable (same API key for months). The real reason is cache sharing across users.",
+        "Data privacy is handled by the auth decorators that run before the cache check, not by the cache key construction."
       ],
       "difficulty": "hard",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 9,
-      "question": "The DAT Monitor's API service has this fallback pattern. What happens if Artemis returns null AND CoinGecko throws an error?",
-      "codeSnippet": "return _fetchWithFallback([\n    { fn: () => fetchArtemisPrice(token), label: `Artemis failed` },\n    { fn: () => fetchCoinGeckoPrice(token), label: `CoinGecko failed` },\n], price => setCache(token, price));",
+      "question": "In the Artemis Dagster pipeline, what does RetryPolicy(max_retries=5, delay=5) do for the Aave data extraction?",
+      "codeSnippet": "@asset(\n    key_prefix=[\"PROD_LANDING\"],\n    retry_policy=RetryPolicy(max_retries=5, delay=5),\n    io_manager_key=\"snowflake_landing_io_manager\",\n    partitions_def=aave_daily_partitions_def,\n)\ndef raw_aave_v2_ethereum_borrows_deposits_revenue(context):",
       "options": [
-        "The application crashes with an unhandled error",
-        "It retries both sources again automatically",
-        "It returns null — both sources failed, but the app continues gracefully",
-        "It uses the cached price from the last successful request"
+        "It runs the extraction 5 times in parallel to get data faster",
+        "It waits 5 minutes before starting the extraction",
+        "If the extraction fails (RPC timeout, rate limit), Dagster retries up to 5 times with a 5-second delay between attempts",
+        "It limits the extraction to 5 records per run"
       ],
       "correctAnswer": 2,
-      "explanation": "_fetchWithFallback iterates through fetchers. Artemis returns null (skipped), CoinGecko throws (caught by try/catch, logged as warning). After exhausting all fetchers, the function returns null. No crash, no retry — just a graceful failure. The calling code is responsible for handling null (showing 'N/A' or using a fallback value).",
+      "explanation": "RetryPolicy is Dagster's declarative retry mechanism. When the Aave extraction fails (e.g., Ethereum RPC node returns a timeout or rate limit error), Dagster automatically retries the asset up to 5 times, waiting 5 seconds between attempts. This handles transient failures without manual retry loops — the policy is defined once and the framework handles execution.",
       "explanationsPerOption": [
-        "The try/catch inside _fetchWithFallback catches the CoinGecko error. It's logged as a warning, not an unhandled exception.",
-        "There's no automatic retry in _fetchWithFallback. It tries each source once. Retries would be added at a higher level if needed.",
-        "Correct! After trying all sources and finding no valid result, the function returns null. This is the 'fail gracefully' pattern — the app doesn't crash; it just doesn't have the data.",
-        "fetchPrice() checks the cache BEFORE calling _fetchWithFallback. If we've reached the fallback chain, the cache was already empty or stale."
+        "RetryPolicy handles sequential retries on failure, not parallel execution. Parallelism is configured differently in Dagster.",
+        "The delay is between retries after a failure, not a startup delay. The extraction starts immediately on schedule.",
+        "Correct! On failure, Dagster waits 5 seconds then retries. After 5 failures, it marks the partition as failed. This handles transient RPC errors (timeouts, rate limits) that are common when querying blockchain nodes.",
+        "RetryPolicy controls retry behavior, not data volume. The extraction processes all data for the partition range."
       ],
       "difficulty": "hard",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 10,
-      "question": "Why does the SEC EDGAR client set USER_AGENT = 'DAT-Monitor/1.0 (anthony.lin@artemisanalytics.xyz)' instead of leaving it blank?",
+      "question": "The Artemis backend's cache_endpoint decorator supports both Redis caching and Cloudflare caching. When would you enable Cloudflare caching?",
+      "codeSnippet": "if allow_cloudflare_caching:\n    wrapper = cache_control(public=True, max_age=ttl_in_seconds)(wrapper)",
       "options": [
-        "It makes the requests faster by identifying the client type",
-        "The SEC requires a descriptive User-Agent with contact email — requests without it get blocked (403 Forbidden)",
-        "It's a programming convention with no practical effect",
-        "It encrypts the request so the SEC can't read it"
+        "Always — Cloudflare caching is always better than Redis alone",
+        "For public, unauthenticated data endpoints where all users get the same response — but NOT for endpoints that use auth or ignored_params",
+        "Only for endpoints that return small JSON responses",
+        "Only in development mode to speed up testing"
       ],
       "correctAnswer": 1,
-      "explanation": "The SEC's EDGAR system requires all automated clients to identify themselves with a descriptive User-Agent header including a contact email. Requests without proper identification receive 403 Forbidden. This is a regulatory requirement — similar to how all communications with financial regulators must identify the sender. The SEC uses this to contact you if your scraper causes issues.",
+      "explanation": "The docstring explicitly warns: allow Cloudflare caching unless 'some kind of auth is in use' or 'ignored_params is in use.' Cloudflare caches responses at the CDN edge — if an endpoint returns different data based on auth (like pro-only features), Cloudflare might serve a cached pro response to a free user. For public data endpoints, Cloudflare hits are faster and free (no backend resources consumed).",
       "explanationsPerOption": [
-        "User-Agent doesn't affect request speed. It's an identification header, not a performance optimization.",
-        "Correct! SEC EDGAR blocks requests without a proper User-Agent. They require your application name and contact email so they can reach you if your scraper misbehaves. It's a regulatory compliance requirement for API access.",
-        "It has a very practical effect — without it, every request returns 403 Forbidden and your scraper doesn't work at all.",
-        "User-Agent is a plaintext header — it doesn't encrypt anything. The SEC needs to READ it to verify compliance."
+        "Not always. Cloudflare caching for authenticated endpoints could leak pro-tier data to free users. The decorator's docstring explicitly warns against this.",
+        "Correct! Public=True tells Cloudflare 'this response is the same for everyone.' For auth-dependent endpoints, you'd leak data across user tiers. For public data (chain metrics, supported assets), Cloudflare caching is a massive performance win.",
+        "Response size doesn't determine whether Cloudflare caching is appropriate. The deciding factor is whether the response varies by user.",
+        "Cloudflare caching is a production optimization. Development environments typically don't use Cloudflare."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
+    },
+    {
+      "type": "free-response",
+      "id": 11,
+      "question": "Describe the full lifecycle of an HTTP request when the Artemis frontend fetches chart data. Start from when a user selects a metric and trace the request through authentication, the data service, and back to the browser. Include what happens at each step.",
+      "modelAnswer": "When a user selects a metric (like 'PRICE' for Ethereum), the React component calls a data-fetching hook that uses SWR. SWR checks its local cache first — if the data exists and isn't stale, it returns immediately. If a fetch is needed, the hook calls getDataRoute() to build the URL: /data/PRICE?symbols=ethereum&startDate=2025-01-01&endDate=2025-06-01. Before the fetch fires, getAuthenticatedFetchHeaders() generates a JWT token using the jose library, signing it with HS256 and the token seed from environment variables. The fetch() call sends a GET request with the X-Art-Webtoken header. The request hits the Artemis data service, which validates the JWT token. The backend's cache_endpoint decorator checks Redis for a cached response (stripping auth params from the cache key). On cache miss, the view queries the database, serializes the response using Django REST Framework serializers, caches the result in Redis with a TTL, and returns JSON. If Cloudflare caching is enabled, Cache-Control headers allow the CDN to cache the response too. The response travels back to the browser, SWR caches it locally with the cache key ['data', 'PRICE', 'ethereum'], and the component re-renders with the chart data.",
+      "hints": ["Think about what SWR does before and after the fetch", "Consider the multi-layer caching: SWR (browser), Redis (server), Cloudflare (CDN)"],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 12,
+      "question": "Explain DNS resolution in plain English. If you type 'api.artemisxyz.com' into a browser, what steps happen before the browser can actually send data to the server?",
+      "modelAnswer": "DNS resolution is the process of converting a human-readable domain name (api.artemisxyz.com) into a numerical IP address (like 34.102.136.208) that computers use to find each other on the internet. When you type the URL, your browser first checks its own cache to see if it recently looked up this domain. If not, it asks your operating system's DNS cache. If that misses too, the request goes to your ISP's DNS resolver. That resolver may query a chain of authoritative DNS servers: first a root server (which knows where .com servers are), then a .com TLD server (which knows where artemisxyz.com's nameservers are), and finally Artemis's authoritative nameserver (which knows the IP for api.artemisxyz.com). The IP address is returned back through the chain, cached at each level for future lookups, and your browser can now establish a TCP connection to that IP address, perform a TLS handshake for HTTPS encryption, and finally send the actual HTTP request.",
+      "hints": ["Think of it like looking up a phone number in a directory", "There are multiple levels of caching involved"],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 13,
+      "question": "Compare REST and GraphQL API design approaches. Using the Artemis backend as an example (which uses REST with versioned endpoints like /v1/ and /v2/), explain the key differences and when you might choose one over the other.",
+      "modelAnswer": "REST (Representational State Transfer) organizes APIs around resources with standard HTTP methods. The Artemis backend uses REST: GET /v2/chart/<chart_id>/ reads a chart, GET /v2/data/PRICE fetches price data. Each endpoint returns a fixed data shape. If you need chart data and price data, you make two separate requests. API versioning (/v1/ vs /v2/) lets the team evolve the API without breaking existing clients. GraphQL takes a different approach: there is a single endpoint, and the client specifies exactly what data it wants in a query. Instead of two REST calls, a GraphQL client could request both chart data and price data in one query, getting only the fields it needs. REST is simpler to implement, easier to cache (each URL is a cacheable resource), and works well when resources are clearly defined. GraphQL shines when clients need flexibility -- mobile apps might need less data than web apps, or a dashboard might need data from multiple resources in one request. For the Artemis backend, REST makes sense because the data model is well-defined (charts, dashboards, watchlists) and the client needs are predictable. GraphQL would add complexity without proportional benefit.",
+      "hints": ["Think about how many requests each approach requires for complex data needs", "Consider caching implications"],
+      "difficulty": "hard",
+      "source": "conceptual"
     }
   ]
 }

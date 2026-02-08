@@ -7,52 +7,52 @@
     {
       "id": "8.1",
       "title": "The Journey: From Spreadsheets to Systems",
-      "content": "Five months ago, you had never written a line of code. Today, you have five deployed applications spanning three programming languages, two frameworks, a Python scraper, a multi-agent AI pipeline, and a production data warehouse. That progression is not normal. Let's map it.\n\n**September 2025 -- The DCF Calculator.** Your first project. React + TypeScript + Vite. A single-page app that takes 8 financial inputs, runs a two-phase DCF model, and renders projections, sensitivity analysis, and a valuation waterfall. You learned variables, functions, loops, types, and component architecture. This is where `calculateDCF(inputs)` became your mental model for how code works.\n\n**October 2025 -- The MSTR Calculator.** Your second React app, but now with live data. You integrated three external APIs (MicroStrategy, CoinGecko, Yahoo Finance), handled loading/error states, and built a sensitivity matrix with color-coded heatmaps. The jump: from static calculations to real-time data fetching.\n\n**November 2025 -- The DAT Monitor.** A full-stack application. Vanilla JavaScript frontend with ES modules, a Python scraper with keyword classification, hash-based routing, and a state management system with fingerprint-based deduplication. You wrote an engineering bible. You built a data pipeline from SEC filings to a dashboard.\n\n**December 2025 -- The Partnership Map.** A focused, single-file React app that visualizes 30+ DeFi partnerships across DATs. Simple but effective -- useMemo for filtering, clear data structures, responsive design. Proof that knowing when NOT to over-engineer is a skill.\n\n**January 2026 -- The SEO Engine.** The big one. A multi-agent AI pipeline with a FastAPI backend, Next.js frontend, PostgreSQL database, structured logging, async orchestration, and a QA validator. Four AI agents coordinated by a pipeline orchestrator. This is production-grade software engineering.\n\nEach project taught you something the previous one could not. That compounding is the real skill.",
+      "content": "Every production system has an origin story. At Artemis, the analytics platform started as a straightforward need: fetch blockchain data, store it, serve it through an API. But as the product scaled to cover 60+ blockchains, hundreds of protocols, and dozens of metric types, the architecture had to evolve from simple queries to a sophisticated multi-layered data system.\n\nThe evolution followed a pattern you see everywhere in software:\n\n**Phase 1 -- Simple Queries.** Early on, fetching data meant a single function hitting a single database. One query, one result, one response. This is the equivalent of building a DCF model in a single spreadsheet tab.\n\n**Phase 2 -- Multiple Data Sources.** As coverage expanded, data came from different providers (CoinGecko, DeFiLlama, Flipside, Dune). Each provider had different formats, different APIs, different quirks. The system needed adapters -- standardized interfaces that could talk to any provider. This is like building a multi-source research process that pulls from Bloomberg, FactSet, and SEC filings simultaneously.\n\n**Phase 3 -- The Data Router.** With multiple sources and multiple consumers (frontend charts, API clients, internal tools), a routing layer emerged. The data_fetcher module became the central nervous system -- determining which database to query, how to format the response, and how to fall back gracefully when one source fails. This is like building a portfolio management system that routes orders to different exchanges based on liquidity and cost.\n\n**Phase 4 -- The Catalog System.** At scale, managing 500+ asset adapters (one per blockchain or protocol) required a catalog system with inheritance, shared behaviors, and metric registration. Each asset declares its supported metrics, and the system auto-discovers what data is available. This is like building an asset management platform where each fund declares its strategy, benchmark, and reporting requirements.\n\nEach phase taught the team something the previous phase could not. That compounding is the real skill -- in engineering and in finance.",
       "personalExample": {
-        "repoName": "artemis-dcf-calculator",
-        "filePath": "CLAUDE.md",
-        "language": "markdown",
-        "codeSnippet": "## Architecture\n- **Framework:** Vite 7 + React 19 + TypeScript 5.9 (strict)\n- **Styling:** Tailwind CSS 3.4 with light/dark mode\n- **Data Fetching:** SWR 2.4\n\n## Key Files\nsrc/\n├── App.tsx                       # Main state orchestration\n├── lib/dcf.ts                    # Core DCF calculation engine\n├── lib/defaults.ts               # Smart defaults from historical data\n├── hooks/\n│   ├── useDCFCalculation.ts      # Memoized DCF + sensitivity\n│   ├── useArtemisFinancials.ts   # SWR hooks for financials\n│   └── useArtemisPrice.ts        # SWR hook for price\n├── components/                   # UI components\n└── types/                        # TypeScript interfaces",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/utils/duckdb.py",
+        "language": "Python",
+        "codeSnippet": "def fetch_from_duckdb(\n    sql_query, to_pandas: bool = False, uppercase_col_names: bool = False\n) -> pd.DataFrame:\n    try:\n        revised_duckdb_sql_query = re.sub(\n            r\"(?i)from\\s+pc_dbt_db\\.prod\\.\", \"from \", sql_query\n        )\n        response = requests.get(\n            DUCKDB_URL,\n            params={\"query\": revised_duckdb_sql_query},\n            headers=DUCKDB_AUTH_HEADERS,\n            timeout=10,\n        )\n        if response.status_code != 200:\n            logger.warning(\n                f\"Failed to fetch from DuckDB. Trying Snowflake instead.\"\n            )\n            return _snowflake_fallback_query(sql_query, to_pandas, uppercase_col_names)\n\n        response_data = response.json()[\"data\"]\n        return post_process_data(response_data, to_pandas, uppercase_col_names)\n    except (Timeout, ConnectionError, HTTPError) as e:\n        logger.warning(\n            f\"DuckDB request timed out. Falling back to Snowflake.\"\n        )\n        return _snowflake_fallback_query(sql_query, to_pandas, uppercase_col_names)",
         "annotations": {
-          "1": "Architecture section: any engineer reading this knows the tech stack in 5 seconds",
-          "2": "Framework choices: Vite for speed, React for UI, TypeScript for safety",
-          "3": "SWR for data fetching with caching and revalidation",
-          "5": "Key Files: the file tree IS the architecture diagram",
-          "7": "App.tsx orchestrates state -- the 'conductor' of the app",
-          "8": "dcf.ts is pure business logic -- no UI, no side effects",
-          "9": "defaults.ts computes smart starting values from historical data",
-          "11": "Custom hooks separate data-fetching concerns from UI rendering"
+          "1": "fetch_from_duckdb: the primary data-fetching function. DuckDB is the fast query engine.",
+          "3": "SQL query rewriting: strips the Snowflake-specific schema prefix for DuckDB compatibility.",
+          "7": "HTTP GET to the DuckDB service with a 10-second timeout. Speed matters for user-facing queries.",
+          "12": "Non-200 response triggers a Snowflake fallback. Never return nothing -- degrade gracefully.",
+          "14": "Warning log: the system tells operators what happened and what it is doing about it.",
+          "18": "post_process_data normalizes the response regardless of which database answered.",
+          "19": "Exception handling: Timeout, ConnectionError, HTTPError all trigger the same fallback.",
+          "22": "The fallback chain: DuckDB (fast) -> Snowflake (reliable). Like a primary/backup data feed."
         },
-        "explanation": "This CLAUDE.md file from your first project is itself a teaching document. Notice how the architecture section answers the three questions every engineer asks: 'What framework?', 'How is data fetched?', and 'Where is the business logic?' You wrote this to help future-you (and Claude) understand the project instantly. That is technical translation."
+        "explanation": "This function captures the evolution from simple to complex. Early Artemis code fetched data from one source. This production version tries DuckDB first (fast, cost-effective), automatically falls back to Snowflake (reliable, more expensive) on failure, rewrites SQL queries for cross-database compatibility, and logs every decision. The pattern -- primary source with automatic fallback -- is the same pattern you see in trading systems with primary and backup exchange connections."
       },
       "analogy": {
         "financeConcept": "An analyst's career progression: equity research associate -> senior analyst -> portfolio manager",
-        "techConcept": "A builder's progression: single-page calculator -> live data app -> full-stack system -> multi-agent pipeline",
-        "explanation": "In finance, each role builds on the last. An associate learns modeling, a senior analyst learns thesis construction, a PM learns portfolio construction. In tech, each project builds on the last. A calculator teaches logic, a live app teaches data flow, a full-stack app teaches architecture. The pattern is identical: foundational skills compound into higher-order capabilities."
+        "techConcept": "A system's evolution: simple queries -> multi-source adapters -> data routing -> catalog-driven architecture",
+        "explanation": "In finance, each role builds on the last. An associate learns modeling, a senior analyst learns thesis construction, a PM learns portfolio construction. In tech, each architectural phase builds on the last. Simple queries teach data flow, multi-source teaches adapters, routing teaches resilience. The pattern is identical: foundational skills compound into higher-order capabilities."
       },
-      "reflection": "Look at your five projects in chronological order. For each one, identify: (1) the single most important technical concept it taught you, and (2) the moment where something from a previous project helped you understand the current one faster. That transfer of understanding IS the compound interest of technical literacy."
+      "reflection": "Think about a system you use at work -- your portfolio management tool, your research platform, or your CRM. It almost certainly started simple and grew complex over time. Can you identify the phases of its evolution? What features were added because of scale, not because of new requirements? That progression from simple to complex is universal."
     },
     {
       "id": "8.2",
       "title": "The Explain-It-to-a-Five-Year-Old Framework",
-      "content": "The single most powerful skill a technical translator has is the ability to explain complex systems in simple terms. This is not dumbing things down -- it is proving you actually understand how something works.\n\nThe framework has three levels:\n\n**Level 1: The Analogy** -- What is this LIKE that the listener already knows?\n**Level 2: The Mechanism** -- How does it actually work, step by step?\n**Level 3: The Trade-off** -- What did we gain and what did we give up?\n\nLet's practice with your own code. How would you explain the Artemis SEO Engine to a non-technical new hire?\n\n**Level 1 (Analogy):** \"It's like an assembly line in a factory. Raw material (a crypto asset name) goes in one end. Four specialized workers each do their job in sequence. A quality inspector checks the output. If it passes, a finished SEO page comes out the other end.\"\n\n**Level 2 (Mechanism):** \"The Keyword Agent researches what people search for. The Ahrefs Agent validates those keywords have real search volume. The Implementation Agent writes the page. The QA Validator checks 13 quality rules -- word count, keyword density, link quality. If the score is below 70, it fails and gets flagged for revision.\"\n\n**Level 3 (Trade-off):** \"This pipeline takes 30-60 seconds per page instead of 5 seconds because we run four separate AI calls with validation between each step. We chose quality over speed. The alternative was one big prompt that generates everything at once -- faster but with no quality checks.\"\n\nNotice how each level adds precision without losing clarity. A VP needs Level 1. A product manager needs Level 2. An engineer needs Level 3.",
+      "content": "The single most powerful skill a technical translator has is the ability to explain complex systems in simple terms. This is not dumbing things down -- it is proving you actually understand how something works.\n\nThe framework has three levels:\n\n**Level 1: The Analogy** -- What is this LIKE that the listener already knows?\n**Level 2: The Mechanism** -- How does it actually work, step by step?\n**Level 3: The Trade-off** -- What did we gain and what did we give up?\n\nLet's practice with the Artemis backend. How would you explain the catalog system to a non-technical new hire?\n\n**Level 1 (Analogy):** \"It's like a registry of every blockchain and protocol we track. Each entry in the registry declares what data it has available -- like a fund declaring its benchmark, strategy, and reporting requirements. When someone asks for Ethereum's daily active users, the catalog knows where to find it.\"\n\n**Level 2 (Mechanism):** \"There are 500+ adapter files, one for each blockchain or protocol. Each adapter inherits from a BaseAsset class and registers its supported metrics. When a user queries Ethereum's TVL, the catalog looks up Ethereum's adapter, finds the TVL metric registration, and routes the request to the correct data source -- either DuckDB for fast queries or Snowflake for complex ones.\"\n\n**Level 3 (Trade-off):** \"This catalog-driven approach means adding a new blockchain takes 30 minutes (create one adapter file) instead of touching 10 different systems. But it also means 500+ files in one directory, and a single bug in the BaseAsset class affects every blockchain simultaneously. We chose scalability of adding new assets over simplicity of the codebase.\"\n\nNotice how each level adds precision without losing clarity. A VP needs Level 1. A product manager needs Level 2. An engineer needs Level 3.",
       "personalExample": {
-        "repoName": "artemis-seo-engine",
-        "filePath": "backend/src/services/orchestrator.py",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/catalog/base_asset.py",
         "language": "Python",
-        "codeSnippet": "class AgentOrchestrator:\n    \"\"\"\n    Orchestrates the multi-agent pipeline for SEO document generation.\n\n    Pipeline stages:\n    1. KEYWORD_RESEARCH - Generate keywords and questions\n    2. AHREFS_VALIDATION - Validate keywords with Ahrefs metrics\n    3. IMPLEMENTATION - Generate the full SEO document\n    4. QA_VALIDATION - Validate document quality\n\n    Features:\n    - State machine with explicit transitions\n    - Persistent storage of intermediate outputs\n    - Audit logging of all runs\n    - Failure recovery from any stage\n    - Ralph-Loop feedback mechanism for QA failures\n    \"\"\"",
+        "codeSnippet": "class BaseAsset(object, metaclass=ABCMeta):\n    @abstractmethod\n    def __init__(\n        self,\n        artemis_id,\n        coingecko_id,\n        symbol,\n        visibility,\n        ecosystem_id,\n        defillama_chain_id,\n        defillama_protocol_id,\n        color=None,\n        title=None,\n        thumbnail_url=None,\n        realtime=False,\n    ):\n        self.artemis_id = artemis_id\n        self.coingecko_id = coingecko_id\n        self.symbol = symbol\n        self.visibility = visibility\n        self.ecosystem_id = ecosystem_id\n        self.defillama_chain_id = defillama_chain_id\n        self.defillama_protocol_id = defillama_protocol_id\n        self.supported_metrics = []\n        self.supported_metrics_extras = []\n        self.color = color\n        self.title = title\n        self.thumbnail_url = thumbnail_url\n        self.realtime = realtime\n\n    def register_metrics(\n        self, supported_metrics_extras=[]:\n    ):\n        self.supported_metrics_extras += supported_metrics_extras",
         "annotations": {
-          "1": "Class name: AgentOrchestrator. The name alone tells you this coordinates multiple agents.",
-          "2": "The docstring IS the Level 2 explanation. Four numbered stages, clear names.",
-          "5": "KEYWORD_RESEARCH -- the first stage. Even a non-engineer can follow this sequence.",
-          "6": "AHREFS_VALIDATION -- validation means checking if the keywords are actually worth targeting.",
-          "7": "IMPLEMENTATION -- the agent that actually writes the SEO content.",
-          "8": "QA_VALIDATION -- quality assurance. Same concept as a compliance review.",
-          "11": "State machine -- each stage transitions explicitly to the next. No ambiguity.",
-          "12": "Persistent storage -- intermediate results are saved, so you can resume from any failure point.",
-          "15": "Ralph-Loop -- a feedback mechanism that sends QA failures back for revision. Named after a person."
+          "1": "BaseAsset: the abstract base class that every blockchain and protocol inherits from.",
+          "2": "@abstractmethod: forces every subclass to implement __init__. No asset can skip setup.",
+          "4": "artemis_id: the universal identifier. Like a CUSIP for crypto assets.",
+          "5": "coingecko_id: links to CoinGecko for price data. External data source mapping.",
+          "6": "symbol: the ticker. ETH, BTC, UNI -- human-readable identifier.",
+          "8": "ecosystem_id: which developer ecosystem this belongs to. Organizational grouping.",
+          "9": "defillama_chain_id: links to DeFiLlama for TVL data. Another external source.",
+          "17": "supported_metrics: the list of metrics this asset can report. Self-describing.",
+          "21": "register_metrics: assets declare what data they have. The catalog discovers capabilities."
         },
-        "explanation": "This docstring is a masterclass in technical translation. It answers: What does this do? (orchestrates a pipeline). How? (four sequential stages). What if something goes wrong? (failure recovery from any stage). The numbered list IS Level 2. The Features section IS Level 3. You wrote documentation that serves as both code context and business communication."
+        "explanation": "This BaseAsset class is the foundation of Artemis's catalog system. It answers the three-level question perfectly. Level 1: it is a template that every blockchain fills out. Level 2: each asset declares its IDs, external data sources, and supported metrics. Level 3: the trade-off is that every new asset must implement this interface (standardization cost), but in return any code that works with BaseAsset works with all 500+ assets automatically (scale benefit)."
       },
       "artemisExample": {
         "repoName": "artemis-backend",
@@ -71,33 +71,33 @@
       },
       "analogy": {
         "financeConcept": "Explaining a CDO to a client: 'It's a pool of bonds sliced into risk layers' (Level 1) vs. the 200-page prospectus (Level 3)",
-        "techConcept": "Explaining a pipeline to a VP: 'Four AI agents in sequence with quality checks' (Level 1) vs. the orchestrator source code (Level 3)",
-        "explanation": "In finance, the best analysts can explain a CDO in one sentence to a retail client AND defend the tranching methodology to a structurer. In tech, the best translators can explain a pipeline to a VP AND discuss the state machine implementation with an engineer. The skill is not knowledge -- it is the ability to adjust resolution."
+        "techConcept": "Explaining a catalog system to a VP: 'A registry of every asset with its available data' (Level 1) vs. the BaseAsset source code (Level 3)",
+        "explanation": "In finance, the best analysts can explain a CDO in one sentence to a retail client AND defend the tranching methodology to a structurer. In tech, the best translators can explain a catalog system to a VP AND discuss the abstract base class implementation with an engineer. The skill is not knowledge -- it is the ability to adjust resolution."
       },
-      "deepDive": "### Why 'Explain It Simply' Proves Deep Understanding\n\nRichard Feynman said: 'If you can't explain it simply, you don't understand it well enough.' This is not just a nice quote -- it is operationally true.\n\nWhen you try to explain the SEO Engine as 'four workers on an assembly line,' your brain has to map the abstract (async orchestration, database persistence, state machines) onto the concrete (workers, assembly line, quality inspection). That mapping REQUIRES understanding which details are essential and which are implementation noise.\n\nFor example: Is the fact that the orchestrator uses `asyncio.Task` for cancellation tracking essential? No -- it is an implementation detail. Is the fact that the pipeline can resume from any failed stage essential? Yes -- it is a core design decision that affects reliability.\n\nThe act of simplification IS the act of understanding what matters.",
-      "reflection": "Pick one of your five projects. Write three explanations of it: one sentence for a VP, one paragraph for a product manager, and one page for a junior engineer. Notice which details you keep at each level and which you drop. The details you keep at all three levels are the CORE of the system."
+      "deepDive": "### Why 'Explain It Simply' Proves Deep Understanding\n\nRichard Feynman said: 'If you can't explain it simply, you don't understand it well enough.' This is not just a nice quote -- it is operationally true.\n\nWhen you try to explain the Artemis catalog as 'a registry where each asset declares its data,' your brain has to map the abstract (abstract base classes, metric registration, inheritance hierarchies) onto the concrete (registry, declarations, capabilities). That mapping REQUIRES understanding which details are essential and which are implementation noise.\n\nFor example: Is the fact that BaseAsset uses `ABCMeta` as a metaclass essential? No -- it is an implementation detail. Is the fact that each asset self-declares its supported metrics essential? Yes -- it is a core design decision that enables the entire system to scale.\n\nThe act of simplification IS the act of understanding what matters.",
+      "reflection": "Pick one complex system you interact with at work. Write three explanations of it: one sentence for a VP, one paragraph for a product manager, and one page for a junior engineer. Notice which details you keep at each level and which you drop. The details you keep at all three levels are the CORE of the system."
     },
     {
       "id": "8.3",
       "title": "Reading Architecture Like a Financial Statement",
-      "content": "When you read a company's 10-K, you do not start with the footnotes. You start with the income statement for the big picture, then drill into segments, then check the balance sheet for risk, then read the footnotes for surprises. Reading a codebase works the same way.\n\n**Step 1: The CLAUDE.md / README** -- This is the income statement. It tells you: What does this do? What is the tech stack? How do you run it? If a project does not have one, that is a red flag -- like a company with no investor presentation.\n\n**Step 2: The File Tree** -- This is the segment breakdown. Each top-level directory is a business unit. `src/components/` is the UI division. `src/lib/` is the business logic division. `src/hooks/` is the data-fetching division. `api/` is the backend division.\n\n**Step 3: The Types / Interfaces** -- This is the balance sheet. It tells you what data flows through the system and what shape it takes. `DCFInputs` has 8 fields? Now you know the model's dimensionality. `PipelineStatus` has 10 possible values? Now you know the state machine's complexity.\n\n**Step 4: The Entry Point** -- This is the cash flow statement. Follow the money: where does execution start and how does it flow? In React apps, it is `App.tsx`. In FastAPI apps, it is `main.py`. In dbt, it is `dbt_project.yml`.\n\nLet's practice this on your most complex project.",
+      "content": "When you read a company's 10-K, you do not start with the footnotes. You start with the income statement for the big picture, then drill into segments, then check the balance sheet for risk, then read the footnotes for surprises. Reading a codebase works the same way.\n\n**Step 1: The CLAUDE.md / README** -- This is the income statement. It tells you: What does this do? What is the tech stack? How do you run it? If a project does not have one, that is a red flag -- like a company with no investor presentation.\n\n**Step 2: The File Tree** -- This is the segment breakdown. Each top-level directory is a business unit. `core/` is the data models division. `catalog/` is the asset registry division. `etl/` is the data extraction division. `utils/` is the shared services division.\n\n**Step 3: The Types / Interfaces** -- This is the balance sheet. It tells you what data flows through the system and what shape it takes. `MetricInfo` has 12 fields? Now you know the metric system's dimensionality. `ChartConfigV2` has series metadata, display settings, and permissions? Now you know the chart system's complexity.\n\n**Step 4: The Entry Point** -- This is the cash flow statement. Follow the money: where does execution start and how does it flow? In Django apps, it is `urls.py`. In React apps, it is the page components. In dbt, it is `dbt_project.yml`.\n\nLet's practice this on the Artemis backend -- a production system with hundreds of endpoints serving millions of data points.",
       "personalExample": {
-        "repoName": "artemis-seo-engine",
-        "filePath": "backend/src/main.py",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/urls.py",
         "language": "Python",
-        "codeSnippet": "def create_app() -> FastAPI:\n    \"\"\"Create and configure the FastAPI application.\"\"\"\n    settings = get_settings()\n\n    app = FastAPI(\n        title=settings.app_name,\n        version=settings.app_version,\n        description=\"SEO document generation engine for Artemis Analytics\",\n        docs_url=f\"{settings.api_prefix}/docs\",\n        redoc_url=f\"{settings.api_prefix}/redoc\",\n    )\n\n    # CORS middleware\n    origins = settings.cors_origins if not settings.debug else [\"*\"]\n    app.add_middleware(\n        CORSMiddleware,\n        allow_origins=origins,\n        allow_methods=[\"GET\", \"POST\", \"PUT\", \"DELETE\", \"OPTIONS\", \"PATCH\"],\n    )\n\n    # Include routers\n    app.include_router(generate.router, prefix=settings.api_prefix, tags=[\"Generate\"])\n    app.include_router(documents.router, prefix=settings.api_prefix, tags=[\"Documents\"])\n\n    @app.on_event(\"startup\")\n    async def startup_event() -> None:\n        await init_db()\n        logger.info(\"application_startup\", app_name=settings.app_name)\n\n    return app",
+        "codeSnippet": "from django.urls import include, path\n\nfrom artemis.core.views import (\n    activity, annotations, billing, chart, checkout,\n    dashboard, other, overview, param_search, research,\n    retention_table, sheets_api_key, subscription,\n    team_users, teams, user_profile, watchlist,\n)\n\nurlpatterns = [\n    path(\"admin/\", admin.site.urls),\n    path(\"\", include(\"artemis.urls_v1\")),\n    path(\"\", include(\"artemis.urls_v2\")),\n    path(\"create-checkout-session/\", checkout.CreateCheckoutSessionView.as_view()),\n    path(\"is-subscription-active/\", subscription.UserSubscriptionStatusView.as_view()),\n    path(\"cancel-subscription/\", subscription.CancelSubscriptionView.as_view()),\n    path(\"\", include(\"artemis.urls_datarouter\")),\n    path(\"\", include(\"artemis.urls_onchainexplorer\")),\n    path(\"chart/\", chart.ChartView.as_view()),\n    path(\"chart/<slug:chart_id>/\", chart.ChartView.as_view()),\n    path(\"dashboards/\", dashboard.DashboardsView.as_view()),\n    path(\"dashboards/<slug:dashboard_id>/\", dashboard.DashboardsView.as_view()),\n    path(\"activity/table/<slug:chain>/\", activity.ActivityTable.as_view()),\n    path(\"retention-table/\", retention_table.RetentionTable.as_view()),\n    path(\"watchlist/\", watchlist.WatchlistListView.as_view()),\n]",
         "annotations": {
-          "1": "The factory function pattern: create_app() builds and returns a configured application.",
-          "3": "Settings loaded from config -- environment variables, not hardcoded values.",
-          "5": "FastAPI constructor -- title, version, description are metadata for auto-generated docs.",
-          "9": "docs_url generates interactive API documentation automatically. Free documentation.",
-          "13": "CORS middleware -- controls which websites can call this API. Security boundary.",
-          "14": "In debug mode: allow all origins. In production: whitelist only.",
-          "21": "Routers organize endpoints. 'Generate' creates documents. 'Documents' manages them.",
-          "24": "Startup event: initialize the database connection when the server boots.",
-          "25": "Structured logging -- every event is a queryable JSON object, not a messy string."
+          "1": "Django URL imports: path() maps URLs to views, include() delegates to sub-routers.",
+          "3": "View imports reveal the product surface: charts, dashboards, subscriptions, watchlists.",
+          "10": "urlpatterns is the entry point. Every HTTP request matches against these patterns.",
+          "12": "API versioning: v1 and v2 run simultaneously. Backwards compatibility.",
+          "14": "Checkout and subscription: this is a paid product with Stripe integration.",
+          "17": "Data router: the custom analytics query engine. Core product functionality.",
+          "19": "Chart CRUD: create, read, update, delete for user-created charts.",
+          "21": "Dashboard CRUD: same pattern for dashboards. Charts compose into dashboards.",
+          "24": "Watchlist: user-specific asset tracking. Personalization feature."
         },
-        "explanation": "This is the entry point of your SEO Engine backend. Reading it tells you: (1) it is a FastAPI app, (2) it has two route groups (generate and documents), (3) it connects to a database on startup, (4) it has CORS security, and (5) it uses structured logging. That is the 'income statement' -- the big picture in 30 lines."
+        "explanation": "This is the entry point of the Artemis backend. Reading it tells you: (1) it is a Django app with admin, (2) it has two API versions running in parallel, (3) it has a subscription/billing system (paid product), (4) it has a data router for analytics queries, (5) it supports charts, dashboards, and watchlists. That is the 'income statement' -- the entire product surface area in 25 lines. You do not need to understand Django to extract this information."
       },
       "analogy": {
         "financeConcept": "Reading a 10-K: start with income statement, then segments, then balance sheet, then footnotes",
@@ -105,128 +105,132 @@
         "explanation": "Both are systematic approaches to understanding complex systems. In both cases, you start with the highest-level summary and drill progressively deeper. And in both cases, experienced practitioners can spot red flags at each level: no README = no investor deck; no types = no financial controls; monolithic entry point = conglomerate with no segment reporting."
       },
       "deepDive": "### Red Flags at Each Level\n\n**README Level Red Flags:**\n- No README at all (no investor presentation)\n- README describes a different project (outdated filing)\n- No setup instructions (no guidance for new analysts)\n\n**File Tree Red Flags:**\n- One massive file with everything (conglomerate with no segment reporting)\n- Deeply nested folders with single files (bureaucratic org chart)\n- No clear separation between business logic and UI (revenue and expenses mixed together)\n\n**Types Red Flags:**\n- `any` type used everywhere (like 'miscellaneous' as a line item)\n- No interfaces for API responses (no data dictionary)\n- Inconsistent naming (ticker vs. symbol vs. asset_id for the same thing)\n\n**Entry Point Red Flags:**\n- 500+ line entry point doing everything (CEO who also answers phones)\n- No error handling on startup (no risk management)\n- Hardcoded configuration values (assumptions baked into the model)",
-      "reflection": "Open one of your projects in a file explorer. Without reading any code, just look at the file tree. Can you explain what the project does and how it is organized based solely on the directory names and file names? If yes, the architecture is well-communicated. If no, what would you rename?"
+      "reflection": "Open any project you have access to -- it could be Artemis, an open-source repo, or even an internal tool. Without reading any code, just look at the file tree. Can you explain what the project does and how it is organized based solely on the directory names and file names? If yes, the architecture is well-communicated. If no, what would you rename?"
     },
     {
       "id": "8.4",
       "title": "Evaluating Technical Decisions Without Writing Code",
-      "content": "You do not need to be an engineer to evaluate technical decisions. You need a framework. Here is one built from concepts you already understand from finance.\n\n**The Technical Due Diligence Framework:**\n\n1. **What problem does this solve?** (Investment thesis)\n2. **What are the alternatives?** (Comparable analysis)\n3. **What are the trade-offs?** (Risk/reward)\n4. **What is the maintenance cost?** (Total cost of ownership)\n5. **Is this reversible?** (Optionality)\n\nLet's apply this to a real decision you made: choosing vanilla JavaScript with ES modules for the DAT Monitor instead of React.\n\n**1. Problem:** Build a dashboard to track 30+ companies' crypto treasury holdings with SEC filing data.\n\n**2. Alternatives:** React (like the DCF calculator), Next.js (like the SEO Engine frontend), or vanilla JS.\n\n**3. Trade-offs:** React gives you component reuse and state management, but adds a build step, npm dependencies, and complexity. Vanilla JS with ES modules runs directly in the browser -- zero build tools, zero dependencies, instant deployment. For a data-display dashboard with embedded data, the overhead of React was not justified.\n\n**4. Maintenance cost:** Vanilla JS means no dependency updates, no breaking changes from framework upgrades. But it also means manual DOM manipulation and no component lifecycle management. Memory leaks from chart libraries need explicit cleanup.\n\n**5. Reversibility:** Switching from vanilla JS to React later would be a full rewrite. This is a one-way door. But the project scope (single dashboard) makes this acceptable risk.\n\nThis framework works for ANY technical decision: database choices, API design, framework selection, even whether to build vs. buy.",
+      "content": "You do not need to be an engineer to evaluate technical decisions. You need a framework. Here is one built from concepts you already understand from finance.\n\n**The Technical Due Diligence Framework:**\n\n1. **What problem does this solve?** (Investment thesis)\n2. **What are the alternatives?** (Comparable analysis)\n3. **What are the trade-offs?** (Risk/reward)\n4. **What is the maintenance cost?** (Total cost of ownership)\n5. **Is this reversible?** (Optionality)\n\nLet's apply this to a real decision at Artemis: using DuckDB as a fast query layer in front of Snowflake.\n\n**1. Problem:** The frontend needs sub-second responses for chart data. Snowflake is powerful but has cold-start latency of 2-5 seconds. Users see loading spinners on every chart.\n\n**2. Alternatives:** (a) Pre-compute all results and cache in Redis (fast reads, but stale data). (b) Use a read replica of PostgreSQL (fast for simple queries, but cannot handle the analytical workloads). (c) Add DuckDB as a lightweight query engine that mirrors Snowflake data (fast reads, near-real-time data).\n\n**3. Trade-offs:** DuckDB gives sub-second query times but requires maintaining a separate data copy and a custom query translation layer. If DuckDB is down, the system must fall back to Snowflake -- which means building and testing the fallback path. The query rewriting (stripping schema prefixes, handling syntax differences) adds complexity.\n\n**4. Maintenance cost:** The DuckDB service needs its own infrastructure, monitoring, and data sync process. The fallback logic in `fetch_from_duckdb()` must be tested regularly. But the payoff is massive: every chart loads in under a second instead of 2-5 seconds.\n\n**5. Reversibility:** This is a two-way door. DuckDB sits in front of Snowflake as an accelerator. If DuckDB proves unreliable, the fallback to Snowflake already exists -- just remove DuckDB from the chain. Low risk, high reward.\n\nThis framework works for ANY technical decision: database choices, API design, framework selection, even whether to build vs. buy.",
       "personalExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "CLAUDE.md",
-        "language": "markdown",
-        "codeSnippet": "## Architecture\n\nThe frontend is split into ES modules (no build tools required). Hash-based routing powers #/dashboard, #/holdings, #/company/:ticker, and #/export.\n\n## Key Patterns\n\n- **Immutable by default**: Python dataclasses are frozen, JS merges return new arrays\n- **Fingerprint dedup**: Transactions use `date:asset:totalCost` fingerprints for idempotent imports\n- **API fallback chain**: Artemis -> CoinGecko -> null (never silent failure)\n- **Atomic writes**: Python uses tempfile + os.replace() for crash safety\n- **Chart cleanup**: `.destroy()` called on route change to prevent ApexCharts memory leaks",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/utils/duckdb.py",
+        "language": "Python",
+        "codeSnippet": "def fetch_from_duckdb(\n    sql_query, to_pandas: bool = False, uppercase_col_names: bool = False\n) -> pd.DataFrame:\n    try:\n        revised_duckdb_sql_query = re.sub(\n            r\"(?i)from\\s+pc_dbt_db\\.prod\\.\", \"from \", sql_query\n        )\n        response = requests.get(\n            DUCKDB_URL,\n            params={\"query\": revised_duckdb_sql_query},\n            headers=DUCKDB_AUTH_HEADERS,\n            timeout=10,\n        )\n        if response.status_code != 200:\n            logger.warning(\n                f\"Failed to fetch from DuckDB. Trying Snowflake instead.\"\n            )\n            return _snowflake_fallback_query(\n                sql_query, to_pandas, uppercase_col_names\n            )\n\n        response_data = response.json()[\"data\"]\n        return post_process_data(response_data, to_pandas, uppercase_col_names)\n    except (Timeout, ConnectionError, HTTPError) as e:\n        logger.warning(\n            f\"DuckDB timed out. Falling back to Snowflake. Error: {str(e)}\"\n        )\n        return _snowflake_fallback_query(\n            sql_query, to_pandas, uppercase_col_names\n        )",
         "annotations": {
-          "1": "Architecture section immediately states the key decision: ES modules, no build tools.",
-          "3": "Hash-based routing: a deliberately simple choice. URL fragment drives navigation.",
-          "5": "Key Patterns document the WHY behind architectural decisions.",
-          "7": "Immutable by default: a principle borrowed from financial data handling.",
-          "8": "Fingerprint dedup: prevents double-counting, like deduplicating trade confirmations.",
-          "9": "API fallback chain: primary -> secondary -> graceful null. Never silent failure.",
-          "10": "Atomic writes: crash safety for file operations. Like T+1 settlement guarantees.",
-          "11": "Chart cleanup: explicit memory management. The trade-off of not using React."
+          "1": "Function signature: takes a SQL query, returns a DataFrame. Clean input/output contract.",
+          "4": "Query rewriting: strips Snowflake schema prefix for DuckDB. Cross-database compatibility.",
+          "7": "HTTP GET to DuckDB with a 10-second timeout. Fast path with a hard deadline.",
+          "10": "Auth headers: even internal services require authentication. Security by default.",
+          "13": "Non-200 triggers Snowflake fallback. The technical decision: never fail silently.",
+          "16": "_snowflake_fallback_query: the safety net. Slower but always available.",
+          "20": "post_process_data: normalizes output regardless of source. Consumers do not care which DB answered.",
+          "22": "Exception handling: three specific error types, one fallback. Predictable failure modes."
         },
-        "explanation": "Your CLAUDE.md for DAT Monitor documents five key patterns. Each one is a technical decision with a clear rationale. 'Fingerprint dedup' exists because SEC filings can be imported multiple times. 'API fallback chain' exists because CoinGecko rate-limits. 'Chart cleanup' exists because vanilla JS does not handle component lifecycle automatically. Every pattern is a solution to a specific problem -- exactly how investment decisions should work."
+        "explanation": "This function IS the technical decision made visible. The DuckDB-to-Snowflake fallback chain embodies every criterion from the Due Diligence Framework: it solves a latency problem (thesis), it chose DuckDB over Redis or PostgreSQL (alternatives), it accepts query translation complexity for speed (trade-off), it requires maintaining the fallback path (maintenance cost), and it is fully reversible because Snowflake always works (optionality). Every technical decision should be this readable."
       },
       "analogy": {
         "financeConcept": "Due diligence checklist: thesis, comparables, risk/reward, total cost, optionality",
         "techConcept": "Technical evaluation: problem, alternatives, trade-offs, maintenance cost, reversibility",
-        "explanation": "A junior analyst who can only say 'this stock is cheap' is not doing due diligence. Similarly, a non-technical PM who says 'let's use React because it's popular' is not evaluating a technical decision. The framework forces you to think about alternatives, trade-offs, and long-term costs -- exactly like a proper investment memo."
+        "explanation": "A junior analyst who can only say 'this stock is cheap' is not doing due diligence. Similarly, a non-technical PM who says 'let's use DuckDB because it's fast' is not evaluating a technical decision. The framework forces you to think about alternatives, trade-offs, and long-term costs -- exactly like a proper investment memo."
       },
-      "deepDive": "### The Reversibility Test (One-Way vs. Two-Way Doors)\n\nJeff Bezos's framework for decision-making maps perfectly to technical decisions:\n\n**One-Way Doors** (irreversible, high stakes):\n- Choosing a database (PostgreSQL vs. MongoDB)\n- Choosing a programming language for a large project\n- Deploying to a cloud provider (AWS vs. GCP)\n- Architectural patterns (monolith vs. microservices)\n\n**Two-Way Doors** (reversible, lower stakes):\n- Choosing a CSS framework (Tailwind vs. plain CSS)\n- Adding a linting rule\n- Choosing a charting library\n- Naming conventions\n\nOne-way doors deserve the full Technical Due Diligence Framework. Two-way doors deserve a quick decision and fast iteration. The mistake most teams make is treating every decision like a one-way door, which leads to analysis paralysis -- the technical equivalent of never deploying capital.",
-      "reflection": "Think about the five projects you built. For each one, identify the single most consequential technical decision (the biggest one-way door). Was it the framework choice? The data architecture? The API design? Now ask: if you had to make that decision again today, would you make the same choice? Why or why not?"
+      "deepDive": "### The Reversibility Test (One-Way vs. Two-Way Doors)\n\nJeff Bezos's framework for decision-making maps perfectly to technical decisions:\n\n**One-Way Doors** (irreversible, high stakes):\n- Choosing a database (PostgreSQL vs. MongoDB)\n- Choosing a programming language for a large project\n- Deploying to a cloud provider (AWS vs. GCP)\n- Architectural patterns (monolith vs. microservices)\n\n**Two-Way Doors** (reversible, lower stakes):\n- Adding a caching layer like DuckDB in front of Snowflake\n- Choosing a CSS framework (Tailwind vs. plain CSS)\n- Adding a linting rule\n- Choosing a charting library\n\nOne-way doors deserve the full Technical Due Diligence Framework. Two-way doors deserve a quick decision and fast iteration. The mistake most teams make is treating every decision like a one-way door, which leads to analysis paralysis -- the technical equivalent of never deploying capital.",
+      "reflection": "Think about the Artemis stack: Django for the API, Dagster for pipelines, dbt for transformations, DuckDB for fast queries, Snowflake for analytics. For each choice, classify it as a one-way or two-way door. Which ones would be hardest to reverse? Which ones could be swapped out in a sprint? Now ask: does the level of deliberation match the reversibility?"
     },
     {
       "id": "8.5",
       "title": "Running Technical Projects: Specs, Reviews, and Delegation",
-      "content": "As a technical translator, you will increasingly be the person who writes specs for engineers, reviews their work, and manages trade-offs between speed and quality. This is not project management -- it is technical leadership without writing code.\n\n**Writing Specs (The Investment Memo for Engineers):**\n\nA good technical spec answers the same questions as a good investment memo:\n- **What are we building?** (Thesis)\n- **Why?** (Catalyst / business case)\n- **How will we know it works?** (Success criteria / price target)\n- **What could go wrong?** (Risk factors)\n- **What is out of scope?** (Position sizing -- what we are NOT doing)\n\nYour bible.md files are examples of this. They define engineering principles BEFORE any code is written. The Tactical Implementation Checklist is literally a spec template.\n\n**Reviewing Technical Work (The Code Review as Due Diligence):**\n\nYou do not need to understand every line to do a meaningful code review. Focus on:\n1. **Does the change match the spec?** (Did they build what was requested?)\n2. **Are there tests?** (Is there evidence this works?)\n3. **Is the naming clear?** (Can you understand the intent?)\n4. **Are there edge cases?** (What happens with null, zero, empty?)\n5. **Is the scope minimal?** (Did they change only what was needed?)\n\nThese are the same questions you ask when reviewing a junior analyst's model.",
+      "content": "As a technical translator, you will increasingly be the person who writes specs for engineers, reviews their work, and manages trade-offs between speed and quality. This is not project management -- it is technical leadership without writing code.\n\n**Writing Specs (The Investment Memo for Engineers):**\n\nA good technical spec answers the same questions as a good investment memo:\n- **What are we building?** (Thesis)\n- **Why?** (Catalyst / business case)\n- **How will we know it works?** (Success criteria / price target)\n- **What could go wrong?** (Risk factors)\n- **What is out of scope?** (Position sizing -- what we are NOT doing)\n\nAt Artemis, the CLAUDE.md files serve as living specs. They define the architecture, critical rules, and operational patterns BEFORE any code is written. The dbt CLAUDE.md explicitly states rules that must NEVER be violated -- like never running queries with `--target prod`. That is a spec with teeth.\n\n**Reviewing Technical Work (The Code Review as Due Diligence):**\n\nYou do not need to understand every line to do a meaningful code review. Focus on:\n1. **Does the change match the spec?** (Did they build what was requested?)\n2. **Are there tests?** (Is there evidence this works?)\n3. **Is the naming clear?** (Can you understand the intent?)\n4. **Are there edge cases?** (What happens with null, zero, empty?)\n5. **Is the scope minimal?** (Did they change only what was needed?)\n\nThese are the same questions you ask when reviewing a junior analyst's model.",
       "personalExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "bible.md",
+        "repoName": "artemis-dbt",
+        "filePath": "CLAUDE.md",
         "language": "markdown",
-        "codeSnippet": "## Tactical Implementation Checklist\n\nEvery PR / code generation must pass this mental filter:\n\n| Requirement | Description |\n|-------------|-------------|\n| **Idempotency** | Can this function run 100 times without changing the result or corrupting data? |\n| **Observability** | Is there enough logging to debug this in production without a debugger? |\n| **Separation of Concerns** | Does this function do exactly one thing? |\n| **Edge Case Resilience** | What happens if the API returns `null`? What if the market is closed? |",
+        "codeSnippet": "## Critical Rules\n\n**These rules must NEVER be violated:**\n\n- **NEVER run dbt commands with `--target prod`** - Only recommend production\n  commands for manual user execution\n- **NEVER use relative paths in models** - Always use `{{ ref('model_name') }}`\n  or `{{ source('source_name', 'table_name') }}`\n- **NEVER execute DROP or CREATE statements in Snowflake** - These DDL\n  operations should only be performed by dbt or manually by the user.\n\n## Query Discipline\n\n**All SQL queries must include LIMIT clauses to minimize data scanned.**\n\n| Purpose          | LIMIT  | Example                                    |\n|------------------|--------|--------------------------------------------|\n| Quick sanity     | 10     | `SELECT * FROM table LIMIT 10`             |\n| Pattern explore  | 100    | `SELECT DISTINCT col FROM table LIMIT 100` |\n| Sample analysis  | 1,000  | `SELECT * WHERE date > '2024-01-01' LIMIT 1000` |",
         "annotations": {
-          "1": "Tactical Implementation Checklist: a quality gate BEFORE code is merged.",
-          "3": "Every PR must pass this -- not optional, not suggested.",
-          "6": "Idempotency: can you safely re-run this? Like a trade that processes the same way on retry.",
-          "7": "Observability: can you debug in production? Like having an audit trail for every trade.",
-          "8": "Separation of Concerns: one function, one job. Like separating front/middle/back office.",
-          "9": "Edge Case Resilience: what happens when the API returns null? Like stress-testing a portfolio for drawdowns."
+          "1": "Critical Rules: non-negotiable constraints. Like compliance rules in a fund.",
+          "3": "NEVER run --target prod: production deployments are manual only. Safety gate.",
+          "5": "NEVER use relative paths: ref() and source() create trackable dependencies.",
+          "7": "NEVER execute DDL: only dbt manages schema changes. Single source of truth.",
+          "10": "Query Discipline: all queries must have LIMIT clauses. Cost control.",
+          "13": "Tiered limits by purpose: 10 for sanity checks, 100 for exploration, 1000 for analysis.",
+          "15": "Each tier has a clear use case. Engineers know exactly what limit to use and when."
         },
-        "explanation": "You wrote this checklist for DAT Monitor, and then the SEO Engine bible inherited the same pattern. This IS a spec template. It tells any engineer (human or AI) exactly what 'done' looks like. Notice how each requirement maps to a finance concept: idempotency is trade idempotency, observability is audit trails, separation of concerns is organizational structure, edge case resilience is stress testing."
+        "explanation": "This CLAUDE.md is a spec with enforcement built in. The Critical Rules section is the equivalent of a fund's investment policy statement -- constraints that override all other considerations. The Query Discipline section is operational guidance with specific thresholds. Notice how each rule explains WHY it exists (minimize data scanned, prevent production accidents). This is what technical leadership looks like: setting clear boundaries that protect the system while empowering engineers to move fast within those boundaries."
       },
       "artemisExample": {
-        "repoName": "artemis-seo-engine",
-        "filePath": "backend/src/services/agents/qa_validator.py",
-        "language": "Python",
-        "codeSnippet": "class QAValidator:\n    \"\"\"\n    Validates SEO documents against quality standards.\n\n    Content Quality:\n    1. Word count >= 400 (target 500-600, NOT 1500+)\n    2. Meta title <= 60 chars with key metrics\n    3. Meta description <= 160 chars\n    4. Primary keyword in H1\n    5. Keyword density 0.5-1.5%\n\n    Link Quality:\n    6. Internal links: 2-5 (NOT 8-25)\n    7. External links: 2-3\n    8. No competitor links\n    9. Valid internal link URLs (0 tolerance)\n    10. No self-links\n\n    Structure Quality:\n    11. FAQs >= 3 (NOT 5)\n    12. All sections present\n    \"\"\"",
+        "repoName": "artemis-backend",
+        "filePath": "CLAUDE.md",
+        "language": "markdown",
+        "codeSnippet": "## Adding New Metrics to Catalog\n\nWhen adding a new metric, you need to update **three places**:\n\n1. **`artemis/core/models.py`** - Add to `MetricNames` enum\n2. **`artemis/catalog/adapters/<asset>.py`** - Register with `find_metric()`\n3. **`artemis/catalog/metric.py`** - Add `Metric` definition(s)\n\n### MetricType Guidelines\n\n- **POINT_IN_TIME** - Snapshot metrics (DAU, TVL, balances)\n- **PERIOD_OF_TIME** - Cumulative metrics (transactions, volume, fees)\n\n**Key rule**: Unique count metrics (sellers, DAU) should use POINT_IN_TIME.\n\n### Aggregation Type Guidelines\n\n- **SUM** - Additive metrics (transactions, volume, fees)\n- **AVERAGE** - Non-additive metrics (DAU, sellers, percentages)\n- **FIRST/LAST** - Point-in-time snapshots (TVL, balances)\n\n**Key rule**: Unique counts use AVERAGE, not SUM, because summing\nacross time periods double-counts overlapping entities.",
         "annotations": {
-          "1": "QAValidator: the automated code reviewer. It checks 13 rules.",
-          "5": "Content Quality rules: word count, meta tags, keyword density.",
-          "6": "Word count >= 400 (target 500-600, NOT 1500+). The 'NOT 1500+' shows a lesson learned.",
-          "7": "Meta title <= 60 chars. A hard constraint, like a regulatory filing word limit.",
-          "12": "Internal links: 2-5 (NOT 8-25). Another lesson learned -- the previous version was too aggressive.",
-          "14": "No competitor links: a business rule encoded as code. Zero tolerance.",
-          "15": "Valid internal link URLs (0 tolerance): broken links are like broken citations in a prospectus."
+          "1": "Adding New Metrics: a step-by-step spec for a common task.",
+          "3": "Three places to update: models, adapters, metric definitions. Coordinated change.",
+          "5": "MetricNames enum: the single source of truth for all metric names.",
+          "6": "find_metric(): the lookup function that connects assets to their metrics.",
+          "9": "POINT_IN_TIME vs PERIOD_OF_TIME: a business decision encoded as a type system.",
+          "12": "Key rule with WHY: unique counts use POINT_IN_TIME because they are snapshots.",
+          "15": "Aggregation guidelines: SUM for additive, AVERAGE for non-additive.",
+          "18": "The double-counting warning: a lesson learned, documented to prevent future mistakes."
         },
-        "explanation": "This QA Validator is a code review checklist turned into automated software. Each check has a clear threshold (>= 400 words, <= 60 chars, 0.5-1.5% density). The parenthetical notes ('NOT 1500+', 'NOT 8-25') document lessons learned from previous iterations. This is what happens when you codify quality standards: they become repeatable, consistent, and fast."
+        "explanation": "This spec from the Artemis backend CLAUDE.md tells engineers exactly how to add a new metric. It names the three files that need coordinated changes, explains the MetricType decision framework, and documents a critical gotcha (double-counting). The double-counting warning is a captured lesson learned -- someone made this mistake before, and now the spec prevents it from happening again. This is institutional knowledge management."
       },
       "analogy": {
         "financeConcept": "Investment committee review: Does the memo match the thesis? Is the model audited? Are the assumptions reasonable?",
         "techConcept": "Code review: Does the PR match the spec? Are there tests? Are the edge cases handled?",
         "explanation": "An investment committee does not re-derive every DCF from scratch. They check that the analyst followed the process, the assumptions are documented, and the outputs pass smell tests. Code review works identically. You check that the engineer followed the spec, the tests pass, and the edge cases are handled. Both are quality gates, not re-implementations."
       },
-      "reflection": "Imagine you are writing a spec for a new feature: adding a 'Watchlist' tab to the DAT Monitor that lets users star companies and see them on a dedicated page. Write the spec using the investment memo format: What are we building? Why? How will we know it works? What could go wrong? What is out of scope?"
+      "reflection": "Imagine you are writing a spec for adding a new blockchain to the Artemis platform. Using the investment memo format: What are we building? (a new adapter). Why? (users are requesting this chain's data). How will we know it works? (metrics appear in the API and frontend). What could go wrong? (data source unavailable, metric definitions incompatible). What is out of scope? (custom metrics unique to this chain -- Phase 2)."
     },
     {
       "id": "8.6",
       "title": "Technical Communication: Speaking the Language Without Writing the Code",
-      "content": "The technical translator's superpower is not writing code. It is communicating about code in a way that both engineers and business stakeholders understand. Here are the patterns that work.\n\n**Pattern 1: Start with the User Story, Not the Implementation**\n\nBad: 'We need to add a useSWR hook with a 60-second refresh interval that fetches from the MicroStrategy KPI endpoint.'\n\nGood: 'Users should see live BTC price and holdings data that updates every 60 seconds without refreshing the page.'\n\nThe first version is an instruction. The second version is a requirement that an engineer can implement in the best way they see fit.\n\n**Pattern 2: Use the System's Own Vocabulary**\n\nEvery codebase develops its own language. In your projects, you have specific terms: 'fingerprint dedup,' 'coverage ratio,' 'pipeline stages,' 'scenario toggle,' 'bible.md.' Using these terms precisely shows engineers you understand the system. Misusing them destroys credibility faster than anything.\n\n**Pattern 3: Ask the Right Questions**\n\nA non-technical person who asks good questions is more valuable than a technical person who asks none. The five most powerful questions:\n1. 'What happens when this fails?' (Error handling)\n2. 'How long will this take to run?' (Performance)\n3. 'Can we undo this if it goes wrong?' (Reversibility)\n4. 'What does this depend on?' (Dependencies)\n5. 'How will we know this is working correctly?' (Observability)",
+      "content": "The technical translator's superpower is not writing code. It is communicating about code in a way that both engineers and business stakeholders understand. Here are the patterns that work.\n\n**Pattern 1: Start with the User Story, Not the Implementation**\n\nBad: 'We need to add a DuckDB fallback with query rewriting that strips the pc_dbt_db.prod prefix and catches Timeout exceptions.'\n\nGood: 'Users should see chart data in under a second, even when the primary data warehouse is slow. If the fast path fails, the system should automatically use the reliable path without the user noticing.'\n\nThe first version is an instruction. The second version is a requirement that an engineer can implement in the best way they see fit.\n\n**Pattern 2: Use the System's Own Vocabulary**\n\nEvery codebase develops its own language. In the Artemis stack, you have specific terms: 'data router,' 'catalog adapter,' 'ez_metrics,' 'dimension type,' 'backfill policy.' Using these terms precisely shows engineers you understand the system. Misusing them destroys credibility faster than anything.\n\n**Pattern 3: Ask the Right Questions**\n\nA non-technical person who asks good questions is more valuable than a technical person who asks none. The five most powerful questions:\n1. 'What happens when this fails?' (Error handling)\n2. 'How long will this take to run?' (Performance)\n3. 'Can we undo this if it goes wrong?' (Reversibility)\n4. 'What does this depend on?' (Dependencies)\n5. 'How will we know this is working correctly?' (Observability)",
       "personalExample": {
-        "repoName": "artemis-mstr-calculator",
-        "filePath": "src/hooks/useMSTRData.ts",
+        "repoName": "artemis-frontend",
+        "filePath": "src/hooks/useMetrics.ts",
         "language": "TypeScript",
-        "codeSnippet": "export function useMSTRData() {\n  const { data, error, isLoading, isValidating, mutate } = useSWR<CombinedData>(\n    'mstr-combined-data',\n    fetchCombinedData,\n    {\n      refreshInterval: REFRESH_INTERVAL,\n      revalidateOnFocus: true,\n      dedupingInterval: 10000,\n      errorRetryCount: 3,\n      errorRetryInterval: 5000,\n    }\n  );\n\n  return {\n    data,\n    isLoading,\n    isValidating,\n    isError: !!error,\n    error,\n    refresh: mutate,\n    lastUpdated: data ? new Date() : null,\n    source: data?.source ?? 'unknown',\n  };\n}",
+        "codeSnippet": "const useMetrics = (): UseMetricsReturn => {\n  const { metricData, loading, error } = useAssetMetrics()\n\n  return useMemo(() => {\n    if (loading || error || !metricData) {\n      const fallbackCache: Record<string, MetricInfo> = {}\n      const fallback = {\n        getMetricInfo: (metricKey: string) => {\n          if (!fallbackCache[metricKey]) {\n            fallbackCache[metricKey] = DEFAULT_METRIC_INFO(metricKey)\n          }\n          return fallbackCache[metricKey]\n        },\n        chainMetricCategories: [],\n        frontendMetrics: {} as MetricsByKey\n      }\n      return { ...fallback, ...emptyMetrics }\n    }\n\n    const seriesByMetric = transformBackendMetricsToFrontendMetrics(\n      metricData.metrics\n    )\n\n    const getMetricInfo: GetMetricInfoFn = metricKey => {\n      if (seriesByMetric[metricKey]) {\n        return seriesByMetric[metricKey]\n      }\n      return DEFAULT_METRIC_INFO(metricKey)\n    }\n\n    return {\n      getMetricInfo,\n      chainMetricCategories,\n      ...sectorMetrics,\n      frontendMetrics: seriesByMetric\n    }\n  }, [metricData, loading, error])\n}",
         "annotations": {
-          "1": "Custom hook: encapsulates ALL data-fetching logic for MSTR data in one place.",
-          "2": "SWR handles caching, revalidation, error retries automatically.",
-          "3": "Cache key: 'mstr-combined-data'. All components sharing this key share the same cache.",
-          "6": "refreshInterval: auto-refresh every 60 seconds. The user story: 'always show fresh data'.",
-          "7": "revalidateOnFocus: when users switch tabs back, re-fetch. Stale data kills trust.",
-          "8": "dedupingInterval: if two components request the same data within 10s, only one API call fires.",
-          "9": "errorRetryCount: 3 retries before giving up. Graceful degradation.",
-          "14": "Clean return shape: data, loading states, error states, refresh function, metadata."
+          "1": "useMetrics: the central hook that provides metric information to the entire frontend.",
+          "2": "Destructured state: metricData (the payload), loading (in-progress), error (failed).",
+          "4": "useMemo: recalculate only when metricData, loading, or error change. Performance optimization.",
+          "5": "Guard clause: if loading, errored, or no data, return safe fallback values.",
+          "6": "fallbackCache: prevents creating new objects on every render. Stability.",
+          "8": "getMetricInfo with fallback: always returns SOMETHING, never undefined.",
+          "14": "Empty metrics returned during loading: UI renders without crashing.",
+          "19": "transformBackendMetricsToFrontendMetrics: the bridge between backend and frontend formats.",
+          "23": "getMetricInfo with lookup: try real data first, fall back to defaults. Graceful degradation."
         },
-        "explanation": "A non-technical person looking at this code should focus on the configuration object (lines 6-10), not the SWR internals. The configuration is the BUSINESS LOGIC: how often to refresh (60s), what to do on tab focus (re-fetch), how many times to retry on failure (3). These are product decisions expressed in code. You can read and evaluate these without understanding the React rendering cycle."
+        "explanation": "A non-technical person looking at this code should focus on the pattern, not the React details. The pattern is: (1) fetch data from the backend, (2) while loading, return safe defaults so the UI does not crash, (3) once data arrives, transform it into the frontend format, (4) provide a lookup function that always returns something. These are product decisions expressed in code: 'the app should never show a blank screen' and 'metric information should be accessible from any component.' You can read and evaluate these decisions without understanding React's rendering cycle."
       },
       "analogy": {
         "financeConcept": "An equity research analyst who can present to both the investment committee and the trading desk",
         "techConcept": "A technical translator who can discuss requirements with product and implementation with engineering",
         "explanation": "The best equity research analysts adjust their communication for the audience. To the IC: thesis, catalysts, price target. To the trading desk: entry points, position sizing, liquidity. Same analysis, different framing. Technical translators do the same: to product, discuss user stories and success metrics; to engineering, discuss data flow and error handling."
       },
-      "deepDive": "### The Vocabulary Bridge: Finance Terms That Map to Tech Terms\n\nBuilding a shared vocabulary accelerates communication. Here are mappings you have already internalized:\n\n| Finance Term | Tech Equivalent | Example from Your Code |\n|---|---|---|\n| Due diligence | Code review | Reviewing PRs against the bible.md checklist |\n| Risk management | Error handling | `errorRetryCount: 3` in useMSTRData |\n| Audit trail | Logging | `structlog` in the SEO Engine |\n| Portfolio diversification | Fault tolerance | API fallback chain in DAT Monitor |\n| Compliance | Validation | QA Validator's 13-check quality gate |\n| Position sizing | Scope control | What is out of scope in a spec |\n| Rebalancing | Refactoring | Cleaning up code without changing behavior |\n| Cost basis | Technical debt | Quick fixes that create future maintenance burden |\n\nWhen you use the finance term to explain the tech concept, both audiences understand. 'The API fallback chain is like portfolio diversification for data sources' communicates instantly.",
+      "deepDive": "### The Vocabulary Bridge: Finance Terms That Map to Tech Terms\n\nBuilding a shared vocabulary accelerates communication. Here are mappings drawn from the Artemis codebase:\n\n| Finance Term | Tech Equivalent | Example from Artemis |\n|---|---|---|\n| Due diligence | Code review | Reviewing PRs against the CLAUDE.md spec |\n| Risk management | Error handling | DuckDB -> Snowflake fallback chain |\n| Audit trail | Logging | `logger.warning()` in the data fetcher |\n| Portfolio diversification | Fault tolerance | Multiple data providers per metric |\n| Compliance | Validation | dbt CLAUDE.md Critical Rules |\n| Position sizing | Scope control | What is out of scope in a spec |\n| Rebalancing | Refactoring | Cleaning up code without changing behavior |\n| Cost basis | Technical debt | Quick fixes that create future maintenance burden |\n\nWhen you use the finance term to explain the tech concept, both audiences understand. 'The DuckDB fallback is like portfolio diversification for data sources' communicates instantly.",
       "reflection": "Next time you encounter a technical decision at work, practice Pattern 3: ask the five questions. 'What happens when this fails? How long does it take? Can we undo it? What does it depend on? How will we know it is working?' Track how often these questions surface information that changes the decision."
     },
     {
       "id": "8.7",
       "title": "Building Technical Intuition Over Time",
-      "content": "Technical intuition is not about memorizing syntax. It is about pattern recognition -- seeing the same problem in different disguises across different projects. After five projects, you have already built more intuition than you realize.\n\n**Pattern: Separation of Concerns**\nDCF Calculator: `dcf.ts` (pure math) is separate from `App.tsx` (UI state).\nDAT Monitor: `parser.py` (classification logic) is separate from `data-store.js` (state management).\nSEO Engine: `orchestrator.py` (pipeline coordination) is separate from each agent (keyword, ahrefs, implementation, QA).\nSame pattern, three projects, three languages.\n\n**Pattern: Fail Loudly**\nDAT Monitor parser: ties return UNKNOWN instead of guessing.\nSEO Engine QA: documents below score 70 fail instead of publishing.\nDCF Calculator: `sharesOutstanding > 0 ? equityValue / sharesOutstanding : 0` prevents division by zero.\nSame philosophy, different implementations.\n\n**Pattern: Configuration Over Hardcoding**\nMSTR Calculator: `COVERAGE_THRESHOLDS` and `PREFERRED_YIELDS` are constants, not magic numbers.\nDCF Calculator: `DEFAULT_INPUTS` and `SCENARIO_MULTIPLIERS` are configurable.\nSEO Engine: `get_settings()` loads configuration from environment variables.\nSame principle: make assumptions explicit and changeable.\n\nThese patterns repeat everywhere in software engineering. Once you see them, you see them in every codebase -- including the Artemis production system.",
+      "content": "Technical intuition is not about memorizing syntax. It is about pattern recognition -- seeing the same problem in different disguises across different systems. After studying the Artemis stack, you can already identify patterns that repeat everywhere in software engineering.\n\n**Pattern: Separation of Concerns**\nBackend: `catalog/` (asset registry) is separate from `core/` (data models) is separate from `utils/` (shared helpers).\nFrontend: `hooks/` (data fetching) is separate from `components/` (UI rendering) is separate from `types/` (data shapes).\ndbt: `staging/` (raw data cleanup) is separate from `projects/` (protocol-specific logic) is separate from `metrics/` (aggregated outputs).\nSame pattern, three codebases, three languages.\n\n**Pattern: Fail Loudly**\nBackend: DuckDB failure logs a warning and falls back to Snowflake -- never returns empty.\nFrontend: useMetrics returns DEFAULT_METRIC_INFO instead of undefined -- never crashes the UI.\ndbt: Critical Rules say 'NEVER run --target prod' -- constraints prevent catastrophic mistakes.\nSame philosophy, different implementations.\n\n**Pattern: Configuration Over Hardcoding**\nBackend: Metric definitions use enums (MetricNames, MetricType, Granularity) -- not magic strings.\nFrontend: SECTOR_METRIC_KEY_MAP organizes all metric keys in one centralized constant.\ndbt: Naming conventions (fact_, ez_, dim_, agg_) encode meaning into every table name.\nSame principle: make assumptions explicit and changeable.\n\nThese patterns repeat everywhere in software engineering. Once you see them, you see them in every codebase.",
       "personalExample": {
-        "repoName": "artemis-mstr-calculator",
-        "filePath": "src/lib/constants.ts",
-        "language": "TypeScript",
-        "codeSnippet": "export const DEFAULT_ASSUMPTIONS = {\n  btcPrice: 97000,\n  btcHoldings: 713502,\n  btcVolatility: 0.60,\n};\n\nexport const COVERAGE_THRESHOLDS = {\n  EXCELLENT: 10,\n  GOOD: 5,\n  ADEQUATE: 3,\n  WARNING: 2,\n  CRITICAL: 1,\n};\n\nexport const PREFERRED_YIELDS: Record<string, number> = {\n  STRF: 0.10,\n  STRK: 0.08,\n  STRC: 0.1125,\n  STRD: 0.10,\n  SATA: 0.12,\n};",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/catalog/metric.py",
+        "language": "Python",
+        "codeSnippet": "class Metric:\n    def __init__(\n        self,\n        name,\n        description,\n        metric_type,\n        granularity,\n        dimension_type,\n        tags: Optional[List[str]] = None,\n        internal_data_source: Optional[str] = None,\n        aggregation_type: Optional[models.MetricAggregationTypes] = None,\n        unit: Optional[models.UnitTypes] = None,\n        title: Optional[str] = None,\n        methodology: Optional[str] = None,\n    ):\n        self.name = name\n        self.title = title if title else name.replace(\"_\", \" \").title()\n        self.description = description\n        self.metric_type = metric_type\n        self.granularity = granularity\n        self.dimension_type = dimension_type\n        self.tags = tags\n        self.aggregation_type = aggregation_type\n        self.unit = unit\n        self.methodology = methodology",
         "annotations": {
-          "1": "DEFAULT_ASSUMPTIONS: fallback values if the API is down. Named, not magic numbers.",
-          "2": "btcPrice: 97000. One place to update, not scattered across 10 files.",
-          "3": "btcHoldings: 713502 with a comment explaining the source.",
-          "7": "COVERAGE_THRESHOLDS: business rules for color-coding. Product decision in code.",
-          "8": "EXCELLENT: 10x coverage is green. This is a business judgment, not a technical one.",
-          "12": "CRITICAL: 1x coverage is red. Below 1x means liabilities exceed assets.",
-          "15": "PREFERRED_YIELDS: contractual dividend rates from prospectuses.",
-          "16": "STRF: 0.10 means 10%. Source documented in comments above."
+          "1": "Metric class: the definition of every metric in the system. Configuration as code.",
+          "3": "name: the metric identifier. DAILY_ACTIVE_USERS, TVL, FEES -- all named, not numbered.",
+          "5": "metric_type: POINT_IN_TIME or PERIOD_OF_TIME. A business decision encoded as a type.",
+          "6": "granularity: DAY, WEEK, MONTH. How often is this metric measured?",
+          "7": "dimension_type: CHAIN, TOKEN, POOL. What can this metric be sliced by?",
+          "9": "aggregation_type: SUM, AVERAGE, FIRST, LAST. How to combine across time periods.",
+          "10": "unit: CURRENCY, NOMINAL, PERCENTAGE. What does the number represent?",
+          "12": "title: auto-generated from name if not provided. 'daily_active_users' becomes 'Daily Active Users'.",
+          "13": "methodology: how is this metric calculated? Documentation built into the data model."
         },
-        "explanation": "This constants file is a masterclass in making assumptions explicit. Every magic number has a name. Every threshold has a label. Every yield has a source citation. When BTC price changes or Strategy issues a new preferred, you update ONE file. This is the 'configuration over hardcoding' pattern that you now recognize across all your projects."
+        "explanation": "This Metric class is a masterclass in making assumptions explicit. Every metric in Artemis declares its name, type, granularity, dimension, aggregation, and unit. When someone asks 'can I sum DAU across chains?' the answer is encoded in the metric definition: aggregation_type=AVERAGE means no, you cannot sum it (that would double-count users). This is the 'configuration over hardcoding' pattern at scale -- 500+ metrics, each self-describing."
       },
       "artemisExample": {
         "repoName": "artemis-dbt",
@@ -247,62 +251,66 @@
       "analogy": {
         "financeConcept": "Pattern recognition in markets: once you see a head-and-shoulders pattern, you see it on every chart",
         "techConcept": "Pattern recognition in codebases: once you see separation of concerns, you see it in every project",
-        "explanation": "Market technicians develop pattern recognition through exposure -- seeing the same formation across hundreds of charts. Technical intuition works identically. After seeing 'configuration over hardcoding' in five projects, you will notice when a new codebase violates this pattern. That noticing IS technical intuition."
+        "explanation": "Market technicians develop pattern recognition through exposure -- seeing the same formation across hundreds of charts. Technical intuition works identically. After seeing 'configuration over hardcoding' across backend, frontend, and dbt, you will notice when a new codebase violates this pattern. That noticing IS technical intuition."
       },
-      "reflection": "Pick one pattern from this section (separation of concerns, fail loudly, or configuration over hardcoding). Find examples of it in ALL five of your projects. Then find an example where one project VIOLATES the pattern. Understanding when and why a pattern is broken is the highest level of technical intuition."
+      "reflection": "Pick one pattern from this section (separation of concerns, fail loudly, or configuration over hardcoding). Find examples of it across all three Artemis repos (backend, frontend, dbt). Then find an example where one repo VIOLATES the pattern. Understanding when and why a pattern is broken is the highest level of technical intuition."
     },
     {
       "id": "8.8",
       "title": "The Technical Translator in Practice: Your Ongoing Playbook",
       "content": "You now have all the tools. Here is the playbook you will use going forward -- a reference card for technical translation in your daily work.\n\n**When you need to understand a new codebase:**\n1. Read the README/CLAUDE.md (income statement)\n2. Scan the file tree (segment breakdown)\n3. Read the types/interfaces (balance sheet)\n4. Follow the entry point (cash flow)\n5. Ask: 'What is the single most important function in this codebase?'\n\n**When you need to evaluate a technical proposal:**\n1. What problem does this solve? (thesis)\n2. What are the alternatives? (comps)\n3. What are the trade-offs? (risk/reward)\n4. What is the maintenance cost? (TCO)\n5. Is this reversible? (optionality)\n\n**When you need to explain something technical:**\n1. Level 1: What is this LIKE? (analogy)\n2. Level 2: How does it work, step by step? (mechanism)\n3. Level 3: What did we gain and give up? (trade-off)\n\n**When you need to write a spec:**\n1. What are we building? (thesis)\n2. Why? (catalyst)\n3. How will we know it works? (success criteria)\n4. What could go wrong? (risk factors)\n5. What is out of scope? (position sizing)\n\n**When you need to review technical work:**\n1. Does it match the spec? (thesis check)\n2. Are there tests? (evidence)\n3. Is the naming clear? (communication quality)\n4. Are edge cases handled? (risk management)\n5. Is the scope minimal? (discipline)\n\nThese five frameworks are your complete toolkit. Everything in this course -- from variables to APIs to databases to deployment -- was building toward this: the ability to participate meaningfully in technical decisions without writing code yourself.",
       "personalExample": {
-        "repoName": "artemis-dcf-calculator",
-        "filePath": "src/lib/defaults.ts",
-        "language": "TypeScript",
-        "codeSnippet": "export function computeDefaults(\n  incomeStatements: IncomeStatement[],\n  cashFlows: CashFlowStatement[],\n  balanceSheet: BalanceSheet | null,\n  sharesOutstanding: number\n): DCFInputs {\n  const sortedIncome = [...incomeStatements].sort(\n    (a, b) => parseInt(a.calendarYear) - parseInt(b.calendarYear)\n  );\n\n  const baseRevenue = sortedIncome.length > 0\n    ? sortedIncome[sortedIncome.length - 1].revenue\n    : DEFAULT_INPUTS.baseRevenue;\n\n  const revenueGrowthPhase1 = computeRevenueCAGR(sortedIncome);\n  const revenueGrowthPhase2 = Math.max(0.02, revenueGrowthPhase1 * 0.4);\n  const fcfMargin = computeAverageFCFMargin(sortedIncome, sortedCashFlows);\n\n  const netDebt = balanceSheet\n    ? balanceSheet.totalDebt - balanceSheet.cashAndCashEquivalents\n    : 0;\n\n  return {\n    revenueGrowthPhase1,\n    revenueGrowthPhase2,\n    fcfMargin,\n    discountRate: DEFAULT_INPUTS.discountRate,\n    terminalGrowthRate: DEFAULT_INPUTS.terminalGrowthRate,\n    netDebt,\n    sharesOutstanding,\n    baseRevenue,\n  };\n}",
+        "repoName": "artemis-dbt",
+        "filePath": "models/projects/ethereum/core/ez_ethereum_metrics.sql",
+        "language": "sql",
+        "codeSnippet": "WITH\n    date_spine AS (\n        SELECT date\n        FROM {{ ref(\"dim_date_spine\") }}\n        WHERE date >= '2015-08-07'\n        AND date < to_date(sysdate())\n    )\n    , fundamental_data AS (\n        {{ get_fundamental_data_for_chain(\"ethereum\", \"v2\") }}\n    )\n    , market_data AS ({{ get_coingecko_metrics(\"ethereum\") }})\n    , stablecoin_data AS (\n        {{ get_stablecoin_metrics_by_chain(\"ethereum\", backfill_date) }}\n    )\n    , staking_data AS ({{ get_staking_metrics(\"ethereum\") }})\n    , revenue_data AS (\n        SELECT date, revenue, native_token_burn AS revenue_native\n        FROM {{ ref(\"agg_daily_ethereum_revenue\") }}\n    )\n    , github_data AS ({{ get_github_metrics(\"ethereum\") }})\n    , contract_data AS ({{ get_contract_metrics(\"ethereum\") }})\n    , nft_metrics AS ({{ get_nft_metrics(\"ethereum\") }})\n    , p2p_metrics AS ({{ get_p2p_metrics(\"ethereum\") }})\n    , da_metrics AS (\n        SELECT date, blob_fees_native, blob_fees, blob_size_mib\n        FROM {{ ref(\"fact_ethereum_da_metrics\") }}\n    )\n    , etf_metrics AS (\n        SELECT date, SUM(net_etf_flow) AS net_etf_flow\n        FROM {{ ref(\"ez_ethereum_etf_metrics\") }}\n        GROUP BY 1\n    )",
         "annotations": {
-          "1": "computeDefaults: takes raw financial data and produces smart starting assumptions.",
-          "2": "Four inputs: income statements, cash flows, balance sheet, shares outstanding.",
-          "6": "Return type: DCFInputs. The output IS the input to the DCF calculator. Functions compose.",
-          "7": "Sort by year ascending -- historical data might arrive unordered from the API.",
-          "11": "Fallback: if no income data exists, use hardcoded defaults. Graceful degradation.",
-          "15": "Phase 1 growth = historical CAGR. Phase 2 = 40% of Phase 1, floored at 2%.",
-          "16": "Phase 2 floor at 2%: a business judgment. Terminal growth should not go to zero.",
-          "19": "Net debt = total debt minus cash. Standard valuation step, computed from balance sheet."
+          "1": "WITH clause: every data source is a named CTE. The architecture is visible in the SQL.",
+          "2": "date_spine: the backbone. Every metric joins against a date range. Consistent time axis.",
+          "4": "ref(): dbt's dependency tracker. Creates a DAG (directed acyclic graph) of data lineage.",
+          "8": "fundamental_data: DAU, transactions, fees. Core chain activity from a reusable macro.",
+          "10": "market_data: price, market cap from CoinGecko. External provider integration.",
+          "11": "stablecoin_data: stablecoin volume and supply. Cross-protocol aggregation.",
+          "14": "revenue_data: protocol revenue from a pre-computed aggregation table.",
+          "17": "github_data, contract_data: developer activity metrics. Non-financial signal.",
+          "20": "da_metrics: data availability (blob fees). Ethereum-specific post-Dencun metric.",
+          "23": "etf_metrics: ETF flow data. The bridge between TradFi and on-chain analytics."
         },
-        "explanation": "This function is the bridge between raw data and the DCF model. It takes financial statements (income, cash flow, balance sheet) and computes reasonable starting assumptions. The business logic is visible even to a non-coder: Phase 2 growth fades to 40% of Phase 1, net debt is calculated from the balance sheet, and everything falls back to defaults if data is missing. THIS is what technical translation looks like in practice: reading code and extracting the business decisions embedded in it."
+        "explanation": "This single SQL file ties together everything from the course. It is the capstone synthesis: a date spine (Module 5 -- databases), reusable macros (Module 1 -- functions), dependency tracking via ref() (Module 3 -- data flow), multiple data sources (Module 4 -- async/external), and a clear naming convention (Module 7 -- professional practices). Reading this file, you can see the entire Artemis data pipeline converge: fundamental chain data, market prices, stablecoin metrics, developer activity, ETF flows, and revenue -- all joining on a common date axis to produce the definitive Ethereum metrics table. THIS is what technical translation looks like at production scale."
       },
       "analogy": {
         "financeConcept": "The complete equity research toolkit: screening, modeling, thesis construction, risk assessment, communication",
         "techConcept": "The complete technical translator toolkit: reading codebases, evaluating decisions, writing specs, reviewing work, communicating across audiences",
         "explanation": "An equity research analyst does not just build models. They screen for ideas, construct theses, assess risks, write memos, present to committees, and defend positions. A technical translator does not just read code. They evaluate decisions, write specs, review work, communicate across teams, and build intuition over time. Both are full-stack skillsets where the individual components compound into something greater than the sum."
       },
-      "deepDive": "### The Compound Effect of Technical Literacy\n\nYou started this course unable to read a single line of code. You now:\n\n- Understand how variables, functions, loops, and types work (Module 1)\n- Know how React components compose into applications (Module 2)\n- Can trace data flow from API to screen (Module 3)\n- Understand state management and async operations (Module 4)\n- Can read database schemas and understand data pipelines (Module 5)\n- Know how applications get from code to production (Module 6)\n- Understand security, testing, and professional practices (Module 7)\n- Can evaluate technical decisions, write specs, and communicate across teams (Module 8)\n\nEach module did not just teach a concept -- it gave you vocabulary to discuss that concept with engineers. That vocabulary compounds. An analyst who understands 'state management' can ask 'where does this state live and who can modify it?' That one question prevents an entire category of bugs.\n\nYou are not a developer. You are something potentially more valuable: a person who can translate between the language of business and the language of technology. The market for this skill is enormous and growing.",
-      "reflection": "Write a one-page 'Technical Translator Portfolio' for yourself. For each of your five projects, write: (1) what it does in one sentence, (2) the tech stack in one line, (3) the most important architectural decision, and (4) one thing you would do differently today. This document is your proof of technical literacy -- keep it updated as you build more."
+      "deepDive": "### The Compound Effect of Technical Literacy\n\nYou started this course unable to read a single line of code. You now:\n\n- Understand how variables, functions, loops, and types work (Module 1)\n- Know how React components compose into applications (Module 2)\n- Can trace data flow from API to screen (Module 3)\n- Understand state management and async operations (Module 4)\n- Can read database schemas and understand data pipelines (Module 5)\n- Know how applications get from code to production (Module 6)\n- Understand security, testing, and professional practices (Module 7)\n- Can evaluate technical decisions, write specs, and communicate across teams (Module 8)\n\nEach module did not just teach a concept -- it gave you vocabulary to discuss that concept with engineers. That vocabulary compounds. An analyst who understands 'state management' can ask 'where does this state live and who can modify it?' That one question prevents an entire category of bugs.\n\nLook at the Artemis ez_ethereum_metrics.sql file: it uses date spines (Module 5), function-like macros (Module 1), dependency tracking (Module 3), external API data (Module 4), incremental materialization (Module 6), and naming conventions (Module 7). Every module converges in one production file. That is the compound effect.\n\nYou are not a developer. You are something potentially more valuable: a person who can translate between the language of business and the language of technology. The market for this skill is enormous and growing.",
+      "reflection": "Write a one-page 'Technical Translator Portfolio' for yourself. For each module in this course, write: (1) the most important concept, (2) a real Artemis example that demonstrates it, (3) the finance analogy that makes it click, and (4) one situation where you could apply this knowledge at work. This document is your proof of technical literacy -- keep it updated as you encounter new systems."
     }
   ],
   "quiz": [
     {
+      "type": "multiple-choice",
       "id": 1,
-      "question": "Anthony built five projects over five months. Which of the following best describes the progression of technical complexity?",
+      "question": "The Artemis backend evolved from simple queries to a multi-layered data system. Which of the following best describes the progression of architectural complexity?",
       "options": [
-        "All five projects used the same tech stack (React + TypeScript) with increasing UI complexity",
-        "From static calculations (DCF) to live data (MSTR) to full-stack apps (DAT Monitor) to multi-agent AI pipelines (SEO Engine)",
-        "The projects got simpler over time as Anthony learned to write less code",
-        "Each project was independent with no skills transferring between them"
+        "The system used the same architecture throughout, just adding more tables to PostgreSQL",
+        "From simple database queries to multi-source adapters to a DuckDB/Snowflake data routing layer to a catalog-driven architecture with 500+ asset adapters",
+        "The system got simpler over time as the team consolidated into fewer files",
+        "Each component was built independently with no patterns transferring between them"
       ],
       "correctAnswer": 1,
-      "explanation": "The progression was: static DCF calculator -> live data MSTR calculator -> full-stack DAT Monitor with Python scraper -> simple but focused partnership map -> multi-agent SEO Engine with FastAPI backend. Each project introduced new complexity: live APIs, Python, full-stack architecture, and finally AI orchestration.",
+      "explanation": "The progression was: simple queries -> multi-source adapters (CoinGecko, DeFiLlama, Flipside, Dune) -> data routing with DuckDB/Snowflake fallback -> catalog system with 500+ asset adapters using inheritance. Each phase built on skills and patterns from the previous one.",
       "explanationsPerOption": [
-        "Not all projects used React. DAT Monitor used vanilla JavaScript, and the SEO Engine backend uses Python/FastAPI.",
-        "Correct! The progression shows compounding complexity: static -> live data -> full-stack -> multi-agent pipeline. Each project built on skills from the previous ones.",
-        "The projects got MORE complex, not simpler. The SEO Engine has four AI agents, a database, async orchestration, and a QA pipeline.",
-        "Skills transferred heavily between projects. React knowledge from the DCF calculator carried to the MSTR calculator. The bible.md pattern from DAT Monitor carried to the SEO Engine."
+        "The system uses multiple databases (PostgreSQL, Snowflake, DuckDB) and a sophisticated catalog system -- far beyond just adding tables.",
+        "Correct! The progression shows compounding complexity: simple queries -> multi-source -> routing with fallback -> catalog-driven architecture. Each phase required patterns from the previous one.",
+        "The system got MORE complex, not simpler. The catalog alone has 500+ adapter files, plus DuckDB, Snowflake, and Dagster orchestration.",
+        "Patterns transferred heavily between phases. The fallback pattern in DuckDB reuses the same resilience philosophy as the multi-source adapters. The catalog builds on the adapter pattern."
       ],
       "difficulty": "easy",
       "source": "conceptual"
     },
     {
+      "type": "multiple-choice",
       "id": 2,
       "question": "In the 'Explain-It-to-a-Five-Year-Old' framework, what is the purpose of Level 3 (Trade-off)?",
       "options": [
@@ -312,10 +320,10 @@
         "To list every implementation detail of the system"
       ],
       "correctAnswer": 1,
-      "explanation": "Level 3 is the trade-off layer. It explains what the system gained (quality, reliability) and what it gave up (speed, simplicity) by making specific design choices. This is the level engineers care about most -- it shows you understand WHY the system is built the way it is.",
+      "explanation": "Level 3 is the trade-off layer. It explains what the system gained (scalability, speed) and what it gave up (simplicity, single-source-of-truth). For example, the Artemis catalog's trade-off: adding a new blockchain takes 30 minutes (gain), but a bug in BaseAsset affects all 500+ assets simultaneously (cost).",
       "explanationsPerOption": [
         "Using jargon is not the goal of any level. The framework is about clarity, not showing off vocabulary.",
-        "Correct! Level 3 explains the gain/loss trade-off. For example: the SEO Engine pipeline takes 30-60 seconds (cost) because it runs four separate validation steps (benefit of quality).",
+        "Correct! Level 3 explains the gain/loss trade-off. For example: the catalog system makes adding new assets fast (gain) but creates 500+ files in one directory (cost).",
         "The simplest analogy is Level 1, not Level 3. Level 3 is the most detailed layer.",
         "Listing every detail would be a documentation dump, not a trade-off analysis. Level 3 focuses on the key decisions and their consequences."
       ],
@@ -323,6 +331,7 @@
       "source": "conceptual"
     },
     {
+      "type": "multiple-choice",
       "id": 3,
       "question": "When reading a new codebase, the module recommends starting with the README/CLAUDE.md. Which financial document is this compared to?",
       "options": [
@@ -343,120 +352,126 @@
       "source": "conceptual"
     },
     {
+      "type": "multiple-choice",
       "id": 4,
-      "question": "Looking at the SEO Engine's AgentOrchestrator, which design pattern does the four-stage pipeline (Keyword -> Ahrefs -> Implementation -> QA) most closely resemble?",
+      "question": "Looking at the Artemis backend's fetch_from_duckdb() function, which design pattern does the DuckDB -> Snowflake fallback most closely resemble?",
       "options": [
         "A recursive function that calls itself",
-        "An assembly line where each stage transforms the product sequentially",
+        "A fallback chain where the system tries a fast primary source and degrades to a reliable secondary source on failure",
         "A load balancer distributing work across parallel servers",
         "A database JOIN combining multiple tables"
       ],
       "correctAnswer": 1,
-      "explanation": "The pipeline is an assembly line pattern: each stage receives input from the previous stage, performs its transformation, and passes output to the next stage. Keyword Research generates keywords, Ahrefs validates them, Implementation writes content using validated keywords, and QA checks the final output. Sequential, not parallel.",
+      "explanation": "The function implements a fallback chain: try DuckDB first (fast, cost-effective), and if it fails (timeout, error, non-200), fall back to Snowflake (slower but reliable). This is the same pattern as a primary/backup exchange connection in trading systems.",
       "explanationsPerOption": [
-        "Recursion calls the same function repeatedly. The pipeline calls four DIFFERENT agents in sequence.",
-        "Correct! Each stage adds value and passes the result forward. Keyword output becomes Ahrefs input. Ahrefs output becomes Implementation input. Sequential transformation.",
-        "A load balancer distributes the SAME work across parallel workers. The pipeline runs DIFFERENT stages in sequence.",
-        "A JOIN combines data from multiple sources into one result. The pipeline processes one item through multiple transformation stages."
+        "Recursion calls the same function repeatedly. The fallback calls a DIFFERENT data source.",
+        "Correct! DuckDB is the fast primary. Snowflake is the reliable backup. The system degrades gracefully on failure, never returning empty results.",
+        "A load balancer distributes the SAME work across parallel workers. The fallback tries sources in SEQUENCE, only moving to the backup on failure.",
+        "A JOIN combines data from multiple sources into one result. The fallback uses only ONE source per request."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 5,
-      "question": "The Technical Due Diligence Framework includes 'Is this reversible?' as the fifth criterion. In the DAT Monitor, choosing vanilla JavaScript instead of React was classified as what kind of decision?",
+      "question": "The Technical Due Diligence Framework includes 'Is this reversible?' as the fifth criterion. In the Artemis backend, adding DuckDB as a fast query layer in front of Snowflake was classified as what kind of decision?",
       "options": [
-        "A two-way door -- easy to switch back if needed",
-        "A one-way door -- switching to React later would require a full rewrite",
+        "A one-way door -- removing DuckDB later would require a complete rewrite",
+        "A two-way door -- the Snowflake fallback already exists, so DuckDB can be removed without breaking the system",
         "A no-door -- the decision had no meaningful consequences",
-        "A revolving door -- the framework can be swapped anytime without changes"
+        "A revolving door -- the databases can be swapped anytime without changes"
       ],
       "correctAnswer": 1,
-      "explanation": "Choosing vanilla JS over React for the DAT Monitor was a one-way door. The entire architecture (hash-based routing, manual DOM manipulation, ES modules) would need to be rewritten to migrate to React. However, the limited scope of the project (single dashboard) made this an acceptable risk -- not every one-way door needs months of deliberation.",
+      "explanation": "Adding DuckDB is a two-way door because the Snowflake fallback already exists in the code. If DuckDB proves unreliable, the team can simply remove it from the chain and all queries will route to Snowflake automatically. The fallback path IS the reversal path. Low risk, high reward.",
       "explanationsPerOption": [
-        "Switching from vanilla JS to React requires rewriting the routing, state management, component structure, and event handling. It is not easily reversible.",
-        "Correct! A full rewrite would be needed. But one-way doors are acceptable when the scope is limited and the trade-offs are well understood.",
-        "Framework choice always has consequences: it determines the development experience, maintenance burden, and hiring pool.",
-        "You cannot swap between vanilla JS and React without significant changes to every file in the project."
+        "DuckDB sits IN FRONT of Snowflake as an accelerator. Removing it means queries go straight to Snowflake -- the fallback already handles this case.",
+        "Correct! The Snowflake fallback path is already built and tested. Removing DuckDB just means all queries use the existing fallback. This is a textbook two-way door.",
+        "The decision has significant consequences: sub-second latency vs. 2-5 second Snowflake cold starts. It is meaningful.",
+        "The databases cannot be freely swapped -- they have different SQL syntax, which is why the query rewriting logic exists."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 6,
-      "question": "The QAValidator in the SEO Engine checks 13 quality rules and requires a score >= 70 to pass. The parenthetical notes like '(NOT 1500+)' and '(NOT 8-25)' indicate what?",
+      "question": "The Artemis dbt CLAUDE.md includes 'Critical Rules' that must NEVER be violated, such as never running --target prod. What is the purpose of these rules?",
       "options": [
         "Bugs that have not been fixed yet",
-        "Lessons learned from previous iterations where thresholds were wrong",
-        "Maximum values that should never be exceeded",
-        "Comments left by a different developer who disagreed"
+        "Non-negotiable constraints that prevent catastrophic mistakes, like compliance rules in a fund",
+        "Suggestions that engineers can override when convenient",
+        "Comments left by a different developer who disagreed with the approach"
       ],
       "correctAnswer": 1,
-      "explanation": "The parenthetical notes document lessons learned. 'Word count >= 400 (target 500-600, NOT 1500+)' means the previous version targeted 1500+ words, which was too long. 'Internal links: 2-5 (NOT 8-25)' means the previous version was too aggressive with internal links. These notes capture institutional knowledge so the same mistakes are not repeated.",
+      "explanation": "The Critical Rules are safety constraints that protect production systems from accidental damage. 'NEVER run --target prod' prevents anyone (including AI assistants) from accidentally modifying the production database. This is the equivalent of a fund's investment policy statement -- constraints that override all other considerations, regardless of the situation.",
       "explanationsPerOption": [
-        "These are not bugs -- they are intentional threshold changes with documented rationale.",
-        "Correct! The notes capture what the PREVIOUS thresholds were and why they were changed. This is institutional memory encoded in documentation.",
-        "The 'NOT' values are the OLD thresholds being explicitly rejected, not new maximums.",
-        "These notes are self-corrections by the same development process, not disagreements between developers."
+        "These are not bugs -- they are intentional constraints designed to prevent production incidents.",
+        "Correct! The rules are non-negotiable safety constraints. Like a compliance rule that says 'never exceed position limits,' they exist to prevent catastrophic errors even when individual judgment might say otherwise.",
+        "The word 'NEVER' and the bold formatting indicate these are not optional. They are hard constraints, not suggestions.",
+        "These rules are part of the official project documentation and represent team consensus, not individual disagreement."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 7,
-      "question": "Which of the following is an example of the 'Separation of Concerns' pattern as it appears across Anthony's projects?",
+      "question": "Which of the following is an example of the 'Separation of Concerns' pattern as it appears across the Artemis stack?",
       "options": [
-        "Using the same color theme (#9d8df1) in both the DCF and MSTR calculators",
-        "dcf.ts contains pure math, App.tsx contains UI state, and useArtemisPrice.ts contains data fetching",
-        "Both the DAT Monitor and SEO Engine use the same bible.md template",
-        "All five projects are deployed to Vercel"
+        "Using the same color theme across all three repos",
+        "Backend catalog/ handles asset registration, core/ handles data models, and utils/ handles shared helpers -- each with one responsibility",
+        "All three repos share the same CLAUDE.md template",
+        "All data flows through a single central database"
       ],
       "correctAnswer": 1,
-      "explanation": "Separation of concerns means each file/module has ONE responsibility. dcf.ts handles ONLY the DCF calculation (no UI, no fetching). App.tsx handles ONLY state orchestration. useArtemisPrice.ts handles ONLY price data fetching. Each concern is isolated, making the system easier to understand, test, and modify.",
+      "explanation": "Separation of concerns means each module/directory has ONE responsibility. catalog/ handles asset registration and metric discovery. core/ handles data models and API views. utils/ handles shared utilities like DuckDB queries and Snowflake connections. Each concern is isolated, making the system easier to understand, test, and modify.",
       "explanationsPerOption": [
         "Shared color themes are brand consistency, not separation of concerns.",
-        "Correct! Three files, three responsibilities: math, state, data fetching. None of them overlap. This makes each file independently testable and replaceable.",
+        "Correct! Three directories, three responsibilities: asset registration, data models, shared utilities. None of them overlap. This makes each directory independently understandable and testable.",
         "Shared templates are about consistency of standards, not separation of concerns within a single application.",
-        "Deployment platform is an infrastructure choice, not an application architecture pattern."
+        "Artemis uses multiple databases (PostgreSQL, Snowflake, DuckDB) -- the opposite of a single central database."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 8,
-      "question": "The DAT Monitor's data-store.js distinguishes between notifyDataChange() and notifyViewChange(). Why is this distinction important?",
-      "codeSnippet": "// Use for data mutations: debounced save + immediate UI update\nfunction notifyDataChange() {\n    _debouncedSave();\n    _notifySubscribers();\n}\n\n// Use for view-only changes (filter): no save, just re-render\nfunction notifyViewChange() {\n    _notifySubscribers();\n}",
+      "question": "The Artemis Metric class includes an aggregation_type field with values SUM, AVERAGE, FIRST, and LAST. Why does the CLAUDE.md specify that unique count metrics (like DAU) should use AVERAGE, not SUM?",
+      "codeSnippet": "class Metric:\n    def __init__(self, name, description, metric_type,\n                 granularity, dimension_type,\n                 aggregation_type=None, unit=None):\n        self.aggregation_type = aggregation_type\n        # SUM, AVERAGE, FIRST, LAST",
       "options": [
-        "There is no practical difference -- both do the same thing",
-        "notifyDataChange triggers a save to localStorage, notifyViewChange only re-renders the UI without saving",
-        "notifyDataChange is faster than notifyViewChange",
-        "notifyViewChange saves data synchronously while notifyDataChange saves asynchronously"
+        "There is no practical difference -- both produce the same result",
+        "Summing unique counts across time periods or dimensions double-counts overlapping entities, while averaging preserves the correct magnitude",
+        "AVERAGE is faster to compute than SUM",
+        "SUM is reserved for financial metrics only"
       ],
       "correctAnswer": 1,
-      "explanation": "When actual data changes (like importing a transaction), the app needs to save to localStorage AND re-render. When only the view changes (like switching a filter), there is nothing to save -- just re-render. This optimization avoids unnecessary writes. It is the same principle as distinguishing between 'the portfolio changed' (needs to be recorded) and 'I switched to a different view of the same portfolio' (just a display preference).",
+      "explanation": "If Ethereum has 500K daily active users and Polygon has 300K, summing them would give 800K 'total DAU' -- but many users are active on BOTH chains, so the true unique count is lower. Averaging preserves the correct order of magnitude. This is the same reason you cannot sum overlapping user populations in any analytics system -- it double-counts shared entities.",
       "explanationsPerOption": [
-        "They do different things: one saves, the other does not. The distinction prevents unnecessary localStorage writes.",
-        "Correct! notifyDataChange = save + re-render. notifyViewChange = re-render only. Filters are view state, not data, so changing them should not trigger a persistence write.",
-        "notifyDataChange is actually SLOWER because it includes a debounced save operation.",
-        "It is the opposite: notifyDataChange saves (debounced/async), and notifyViewChange does NOT save at all."
+        "They produce very different results. SUM of 500K + 300K = 800K. AVERAGE = 400K. For overlapping populations, neither is perfect but AVERAGE avoids gross overcounting.",
+        "Correct! Unique counts have overlapping populations. A user active on both Ethereum and Polygon gets counted once per chain but should not be counted twice in a 'total' view. AVERAGE prevents this systematic overcounting.",
+        "The computational difference is negligible. The choice is about mathematical correctness, not performance.",
+        "SUM is used for any additive metric (transactions, volume, fees), not just financial ones."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 9,
-      "question": "You need to write a spec for adding a 'dark mode' feature to the DAT Monitor. Using the Technical Due Diligence Framework, which question should you answer FIRST?",
+      "question": "You need to write a spec for adding a new blockchain to the Artemis catalog. Using the Technical Due Diligence Framework, which question should you answer FIRST?",
       "options": [
-        "Is this reversible? (Can we remove dark mode later?)",
-        "What problem does this solve? (Why do users need dark mode?)",
-        "What is the maintenance cost? (How much CSS do we need to add?)",
-        "What are the alternatives? (Should we use a CSS framework instead?)"
+        "Is this reversible? (Can we remove this chain later?)",
+        "What problem does this solve? (Why do users need this chain's data?)",
+        "What is the maintenance cost? (How much engineering time per quarter?)",
+        "What are the alternatives? (Should we use a third-party data provider instead?)"
       ],
       "correctAnswer": 1,
-      "explanation": "Always start with the problem statement. 'What problem does this solve?' is the thesis -- it justifies the feature's existence. Maybe users are complaining about eye strain during after-hours monitoring. Maybe the product team wants brand consistency with other Artemis tools. Without a clear problem, you cannot evaluate alternatives or trade-offs. Same as investing: thesis first, then analysis.",
+      "explanation": "Always start with the problem statement. 'What problem does this solve?' is the thesis -- it justifies the feature's existence. Maybe the top 10 customers have requested this chain's metrics. Maybe a competitor launched coverage and you are losing deals. Without a clear problem, you cannot evaluate alternatives or trade-offs. Same as investing: thesis first, then analysis.",
       "explanationsPerOption": [
         "Reversibility is important but comes AFTER understanding the problem. You cannot evaluate reversibility without knowing what you are building.",
-        "Correct! The problem statement is the foundation. Everything else -- alternatives, trade-offs, maintenance, reversibility -- depends on understanding WHY this feature matters.",
+        "Correct! The problem statement is the foundation. Everything else -- alternatives, trade-offs, maintenance, reversibility -- depends on understanding WHY this chain matters to users.",
         "Maintenance cost matters but is premature without knowing the problem. The scope of the solution depends on the problem definition.",
         "You cannot evaluate alternatives without first defining the problem they need to solve."
       ],
@@ -464,6 +479,7 @@
       "source": "conceptual"
     },
     {
+      "type": "multiple-choice",
       "id": 10,
       "question": "The module presents a 'Vocabulary Bridge' mapping finance terms to tech terms. If an engineer says 'we need to refactor this module because the technical debt is unsustainable,' which finance-equivalent response shows the deepest understanding?",
       "options": [
@@ -481,6 +497,33 @@
         "A full rewrite is the 'declare bankruptcy' option. Sometimes necessary, but usually the most expensive and risky approach. A phased refactoring plan is almost always better."
       ],
       "difficulty": "hard",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 11,
+      "question": "You are in a meeting with a VP who asks: 'Why did we spend three months building a custom data pipeline instead of buying an off-the-shelf analytics tool?' Using the Technical Due Diligence Framework and examples from the Artemis backend, explain how you would frame the build-vs-buy decision.",
+      "modelAnswer": "I would frame the build-vs-buy decision using the five criteria from the Technical Due Diligence Framework. First, what problem does this solve: Artemis processes blockchain data from 60+ chains with custom transformations, proprietary metrics, and specific data models (fact tables, ez metrics, aggregations). Off-the-shelf tools handle generic analytics but cannot replicate Artemis-specific logic like the naming conventions (fact_, ez_, dim_, agg_) or the custom data pipelines that feed the customer-facing product. Second, what are the alternatives: options included Fivetran for ETL, Looker for dashboards, or a fully custom stack (Django + Dagster + dbt). Each alternative covers part of the need but none covers all. Third, trade-offs: building custom gives full control over data transformations, naming conventions, and pipeline behavior (like BackfillPolicy.single_run() for efficient backfills), but it costs engineering time to build and maintain. Buying saves initial development time but introduces vendor lock-in, limited customization, and ongoing licensing costs. Fourth, maintenance cost: the custom stack requires engineers who know Django, Dagster, and dbt, but the CLAUDE.md files and naming conventions make onboarding faster. Fifth, reversibility: this is a one-way door -- migrating away from a custom pipeline would be a multi-month effort. But the scope of the business (blockchain analytics as the core product) justifies owning the core infrastructure. The summary: build when the data pipeline IS your product; buy when it supports your product.",
+      "hints": ["Think about when the pipeline itself is the competitive advantage", "Consider the total cost of ownership, not just the initial build cost"],
+      "difficulty": "hard",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 12,
+      "question": "Describe your approach to reading a new codebase for the first time. Walk through each step of the process using the 'Reading Architecture Like a Financial Statement' framework, and explain what you are looking for at each level.",
+      "modelAnswer": "My approach follows the four-step framework from this module, treating a codebase like a financial filing. Step 1 -- Read the README/CLAUDE.md (the income statement): I start with the highest-level summary document. I am looking for: what does this project do, what tech stack does it use, how do I run it, and are there any critical rules or constraints? If there is no README, that is a red flag -- like a company with no investor presentation. A good README, like the Artemis backend CLAUDE.md, tells me in seconds that it is a Django REST API with Dagster data pipelines processing blockchain data. Step 2 -- Scan the file tree (the segment breakdown): I look at the top-level directory structure to understand how the project is organized. Each directory is a 'business unit.' I look for separation between frontend/backend, business logic vs. UI, data access vs. presentation. Red flags include one massive file with everything (no segment reporting) or deeply nested folders with single files (bureaucratic org chart). Step 3 -- Read the types and interfaces (the balance sheet): I look at the data models to understand what flows through the system. TypeScript interfaces, Python dataclasses, and database schemas tell me the shape and constraints of the data. If I see 'any' types everywhere, that is like 'miscellaneous' as an accounting line item -- it hides problems. Step 4 -- Follow the entry point (the cash flow statement): I trace execution from the starting point (App.tsx for React, urls.py for Django, dbt_project.yml for dbt). I follow the flow to understand how data moves through the system -- from user input to API call to database to rendered output. This gives me the operational picture of how the system actually works.",
+      "hints": ["Map each step to the financial document analogy", "Think about what red flags you would look for at each level"],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 13,
+      "question": "Imagine a non-technical stakeholder asks you to explain what a 'database migration' is and why a seemingly simple request like 'add a new field to the user profile' might take an engineer a full day instead of five minutes. Translate this technical concept using the three-level explanation framework.",
+      "modelAnswer": "Level 1 (Analogy): A database migration is like renovating a room in an occupied building. You cannot just knock down a wall -- you need to plan the change, notify the tenants, do the work without disrupting their daily activities, and have a rollback plan if something goes wrong. Adding a field to a user profile is like adding a new column to a spreadsheet that already has 10 million rows and is being actively read and written to by hundreds of people simultaneously. Level 2 (Mechanism): When an engineer adds a new field, they must: (1) write a migration script that alters the database schema, (2) decide on a default value for all existing records (what goes in the new column for the 10 million users who existed before this field?), (3) update the API to read and write the new field, (4) update the frontend to display and edit it, (5) write tests to verify the migration works correctly, (6) run the migration on a staging environment first, (7) coordinate the production deployment so the migration runs during low traffic, and (8) verify that no existing functionality broke. Each step has failure modes. Level 3 (Trade-off): The careful approach takes a full day but protects against data loss and downtime. The fast approach (just ALTER TABLE in production) risks locking the table during migration (blocking all reads/writes), corrupting data if the migration fails midway, or breaking the API if the code deploys before the migration runs. The engineer is spending a day to avoid a potential outage that could affect every user. Like the Artemis backend's approach of requiring Django migrations for MetricNames enum changes -- the extra steps exist to prevent catastrophic failure modes.",
+      "hints": ["Think about all the places that need to change beyond just the database", "Consider what happens to existing data when the schema changes"],
+      "difficulty": "medium",
       "source": "conceptual"
     }
   ]

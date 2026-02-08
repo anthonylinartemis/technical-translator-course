@@ -10,7 +10,7 @@ interface CalloutBoxProps {
 
 const VARIANTS = {
   personal: {
-    label: "In Your Code",
+    label: "Deep Dive",
     borderColor: "border-accent-amber/40",
     bgColor: "bg-accent-amber/5",
     iconBg: "bg-accent-amber/20",

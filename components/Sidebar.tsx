@@ -4,32 +4,29 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { getModuleProgress } from "@/lib/progress";
-
-const MODULE_LIST = [
-  { id: 1, title: "How Computers Actually Think", icon: "01" },
-  { id: 2, title: "How Data Lives, Moves, and Transforms", icon: "02" },
-  { id: 3, title: "Architecture — How Systems Are Designed", icon: "03" },
-  { id: 4, title: "The Language Layer — Reading Code", icon: "04" },
-  { id: 5, title: "How the Internet Actually Works", icon: "05" },
-  { id: 6, title: "Prompting as Programming", icon: "06" },
-  { id: 7, title: "Security, Reliability, and Practices", icon: "07" },
-  { id: 8, title: "The Technical Translator's Playbook", icon: "08" },
-];
+import { getAllModules } from "@/lib/modules";
 
 export default function Sidebar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [completedModules, setCompletedModules] = useState<Set<number>>(
-    new Set()
-  );
+  const [moduleInfo, setModuleInfo] = useState<
+    { id: number; title: string; icon: string; totalSections: number; completedSections: number; quizCompleted: boolean }[]
+  >([]);
 
   useEffect(() => {
-    const completed = new Set<number>();
-    MODULE_LIST.forEach(({ id }) => {
-      const progress = getModuleProgress(id);
-      if (progress.quizCompleted) completed.add(id);
+    const modules = getAllModules();
+    const info = modules.map((m) => {
+      const progress = getModuleProgress(m.id);
+      return {
+        id: m.id,
+        title: m.title,
+        icon: String(m.id).padStart(2, "0"),
+        totalSections: m.sections.length,
+        completedSections: progress.sectionsCompleted.length,
+        quizCompleted: progress.quizCompleted,
+      };
     });
-    setCompletedModules(completed);
+    setModuleInfo(info);
   }, [pathname]);
 
   const isActive = (id: number) => pathname?.startsWith(`/module/${id}`);
@@ -89,7 +86,7 @@ export default function Sidebar() {
 
         {/* Module list */}
         <nav className="flex-1 overflow-y-auto py-3">
-          {MODULE_LIST.map(({ id, title, icon }) => (
+          {moduleInfo.map(({ id, title, icon, totalSections, completedSections, quizCompleted }) => (
             <Link
               key={id}
               href={`/module/${id}`}
@@ -104,16 +101,23 @@ export default function Sidebar() {
               <span
                 className={`flex-shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-xs font-mono font-semibold
                 ${
-                  completedModules.has(id)
+                  quizCompleted
                     ? "bg-accent-green/20 text-accent-green"
                     : isActive(id)
                       ? "bg-accent-amber/20 text-accent-amber"
                       : "bg-bg-primary text-text-muted"
                 }`}
               >
-                {completedModules.has(id) ? "✓" : icon}
+                {quizCompleted ? "✓" : icon}
               </span>
-              <span className="leading-tight">{title}</span>
+              <div className="min-w-0">
+                <span className="leading-tight block">{title}</span>
+                {totalSections > 0 && (
+                  <span className="text-xs text-text-muted mt-0.5 block">
+                    {completedSections}/{totalSections} sections
+                  </span>
+                )}
+              </div>
             </Link>
           ))}
         </nav>

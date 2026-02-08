@@ -4,40 +4,58 @@ interface SectionNavProps {
   currentIndex: number;
   totalSections: number;
   sectionTitles: string[];
+  completedSections?: Set<number>;
   onPrev: () => void;
   onNext: () => void;
   onGoToQuiz: () => void;
+  onGoToSection?: (index: number) => void;
 }
 
 export default function SectionNav({
   currentIndex,
   totalSections,
   sectionTitles,
+  completedSections,
   onPrev,
   onNext,
   onGoToQuiz,
+  onGoToSection,
 }: SectionNavProps) {
   const isFirst = currentIndex === 0;
   const isLast = currentIndex === totalSections - 1;
+
+  const handleDotClick = (index: number) => {
+    if (onGoToSection && (completedSections?.has(index) || index === currentIndex)) {
+      onGoToSection(index);
+    }
+  };
 
   return (
     <div className="fixed bottom-0 left-0 md:left-72 right-0 z-20 bg-bg-surface/95 backdrop-blur border-t border-border">
       <div className="max-w-4xl mx-auto px-6 py-4">
         {/* Progress dots */}
         <div className="flex items-center justify-center gap-1.5 mb-3">
-          {sectionTitles.map((title, i) => (
-            <div
-              key={i}
-              title={title}
-              className={`h-1.5 rounded-full transition-all ${
-                i === currentIndex
-                  ? "w-8 bg-accent-amber"
-                  : i < currentIndex
-                    ? "w-3 bg-accent-green/60"
-                    : "w-3 bg-border"
-              }`}
-            />
-          ))}
+          {sectionTitles.map((title, i) => {
+            const isCompleted = completedSections?.has(i) ?? (i < currentIndex);
+            const isCurrent = i === currentIndex;
+            const isClickable = onGoToSection && (isCompleted || isCurrent);
+
+            return (
+              <button
+                key={i}
+                title={title}
+                onClick={() => handleDotClick(i)}
+                disabled={!isClickable}
+                className={`h-1.5 rounded-full transition-all ${
+                  isCurrent
+                    ? "w-8 bg-accent-amber"
+                    : isCompleted
+                      ? "w-3 bg-accent-green/60 hover:bg-accent-green cursor-pointer"
+                      : "w-3 bg-border cursor-default"
+                }`}
+              />
+            );
+          })}
         </div>
 
         {/* Nav buttons */}

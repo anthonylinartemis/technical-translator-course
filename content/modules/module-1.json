@@ -29,12 +29,12 @@
         "explanation": "Both store a value in a named location. The difference: Excel uses cell addresses (B2), code uses descriptive names (ticker). In code, you also get a 'setter' function (setTicker) — think of it like a macro that updates the cell AND refreshes all dependent formulas automatically."
       },
       "deepDive": "### Why useState and not just `let ticker = 'PYPL'`?\n\nIn React, regular variables don't trigger re-renders. If you wrote `let ticker = 'PYPL'` and then changed it, the screen wouldn't update. `useState` is React's way of saying: \"this variable is special — when it changes, redraw the UI.\"\n\nThink of it like the difference between typing a value into a cell (nothing else changes) versus linking cells with formulas (changing one cascades through everything). `useState` makes your variables *reactive* — like linked Excel cells.",
-      "reflection": "Look at the five useState lines above. Can you identify what type of data each variable holds (text, true/false, number, category, complex object)? Why do you think having separate variables for each piece of state is better than one giant variable?"
+      "reflection": "Look at the five useState lines above. Can you identify what type of data each variable holds (text, true/false, number, category, complex object)? Why do you think having separate variables for each piece of state is better than one giant variable?\n\n**Up next:** Now that you know what variables are, let's look at *types* — the rules that tell the computer what kind of data each variable can hold."
     },
     {
       "id": "1.2",
       "title": "Types: Why Computers Are Picky About Data",
-      "content": "In a Bloomberg terminal, every field has a specific type: price is always a number, ticker is always text, isActive is always yes/no. You'd never type \"hello\" into a price field — the terminal would reject it.\n\nProgramming languages work the same way. **Types** are the rules about what kind of data a variable can hold. TypeScript (which you've been writing) is especially strict about this — and that's a *good* thing. It catches mistakes before they become bugs.\n\nThe basic types you'll encounter everywhere:\n- **string** — Text: `'PYPL'`, `'base'`, `'hello world'`\n- **number** — Any number: `97000`, `0.60`, `-3.14`\n- **boolean** — True or false: `true`, `false`\n- **object** — A group of named values (like a row in a spreadsheet)\n- **array** — An ordered list of values (like a column in a spreadsheet)",
+      "content": "In a Bloomberg terminal, every field has a specific type: price is always a number, ticker is always text, isActive is always yes/no. You'd never type \"hello\" into a price field — the terminal would reject it.\n\nProgramming languages work the same way. **Types** are the rules about what kind of data a variable can hold. TypeScript (which you've been writing) is especially strict about this — and that's a *good* thing. It catches mistakes before they become bugs.\n\nThe basic types you'll encounter everywhere:\n- **string** — Text: `'PYPL'`, `'base'`, `'hello world'`\n- **number** — Any number: `97000`, `0.60`, `-3.14`\n- **boolean** — True or false: `true`, `false`\n- **object** — A group of named values (like a row in a spreadsheet)\n- **array** — An ordered list of values (like a column in a spreadsheet)\n\nYou'll also see types combined with `|` (pipe): `string | null` means 'text OR empty.' Like a Bloomberg field showing a price OR N/A. This is a **union type** — one of TypeScript's most useful features for modeling real-world data where values aren't always present.\n\nNow that you understand what types ARE, let's see how you've already used them to define the shape of financial data...",
       "personalExample": {
         "repoName": "artemis-mstr-calculator",
         "filePath": "src/App.tsx",
@@ -68,7 +68,7 @@
         "techConcept": "TypeScript types (number, string, boolean, interface)",
         "explanation": "Both enforce data correctness. Bloomberg won't let you type 'hello' into a price field. TypeScript won't let you assign a string to a number variable. This catches errors early — before they reach production and cause wrong numbers in dashboards."
       },
-      "reflection": "Look at the DebtItem and PrefItem interfaces. PrefItem has two optional fields (price?, change?). Why might these be optional when name and notional are required? Think about when data arrives from an API versus when it's hardcoded."
+      "reflection": "Look at the DebtItem and PrefItem interfaces. PrefItem has two optional fields (price?, change?). Why might these be optional when name and notional are required? Think about when data arrives from an API versus when it's hardcoded.\n\n**Up next:** Variables hold data, types define the shape — but what about reusable logic? That's where *functions* come in."
     },
     {
       "id": "1.3",
@@ -98,12 +98,12 @@
         "explanation": "Both produce outputs from inputs. The difference: Excel formulas are tied to specific cells. Functions are portable — call them from anywhere, with any inputs. Fix a bug once, it's fixed everywhere."
       },
       "deepDive": "### Anatomy of a Function\n\nEvery function has four parts:\n1. **Name** — `calculateDCF` (describes what it does)\n2. **Parameters** — `inputs: DCFInputs` (what it needs to work)\n3. **Body** — The logic between `{` and `}` (the actual work)\n4. **Return value** — `DCFResult` (what it sends back)\n\nThe `export` keyword means other files can use this function. Without it, the function would be private to this file — like a helper formula on a hidden sheet.",
-      "reflection": "The calculateDCF function takes one object (DCFInputs) with 8 fields instead of 8 separate parameters. Why do you think grouping inputs into an object is better than calculateDCF(growth, margin, wacc, terminal, debt, shares, revenue)?"
+      "reflection": "The calculateDCF function takes one object (DCFInputs) with 8 fields instead of 8 separate parameters. Why do you think grouping inputs into an object is better than calculateDCF(growth, margin, wacc, terminal, debt, shares, revenue)?\n\n**Up next:** Functions do the work, but how does your code *decide* what to do? Enter control flow — the decision trees of programming."
     },
     {
       "id": "1.4",
       "title": "Control Flow: The If-Then Logic of Decision Making",
-      "content": "Every investment decision follows a decision tree: *if* PE is below 15 *and* growth exceeds 10%, *then* it's a buy candidate. *Otherwise*, pass.\n\nCode works exactly the same way. **Control flow** statements (`if`, `else if`, `else`, `switch`) let your program make decisions based on conditions. Your code is full of these — every time your app behaves differently based on data, there's a control flow statement behind it.",
+      "content": "Every investment decision follows a decision tree: *if* PE is below 15 *and* growth exceeds 10%, *then* it's a buy candidate. *Otherwise*, pass.\n\nCode works exactly the same way. **Control flow** statements (`if`, `else if`, `else`, `switch`) let your program make decisions based on conditions. Your code is full of these — every time your app behaves differently based on data, there's a control flow statement behind it.\n\nQuick reference for comparison operators: `>` greater than, `<` less than, `===` equals exactly, `&&` AND, `||` OR. Python uses words instead: `and`, `or`, `not`. So `if share_count > token_count` means exactly what it reads: 'if the share keyword count is greater than the token keyword count.'\n\nLet's see how you've applied this logic in your own code...",
       "personalExample": {
         "repoName": "DAT-Monitor",
         "filePath": "scraper/parser.py",
@@ -140,12 +140,12 @@
         "techConcept": "if (shareCount > tokenCount) then SHARE_BUYBACK; elif then TOKEN_HOLDING; else UNKNOWN",
         "explanation": "Both follow the same pattern: evaluate conditions, take different actions based on results. The DAT Monitor classifier is literally an investment-style decision tree — score the evidence, pick the strongest signal, and if there's no clear winner, don't guess."
       },
-      "reflection": "In the DAT Monitor parser, ties result in UNKNOWN rather than guessing. In the DAT Monitor router, the default case shows the dashboard. These are two different strategies for handling uncertainty. When would you want 'fail loudly' (UNKNOWN) vs. 'safe fallback' (default to dashboard)?"
+      "reflection": "In the DAT Monitor parser, ties result in UNKNOWN rather than guessing. In the DAT Monitor router, the default case shows the dashboard. These are two different strategies for handling uncertainty. When would you want 'fail loudly' (UNKNOWN) vs. 'safe fallback' (default to dashboard)?\n\n**Up next:** Decisions handle one case at a time. But what about doing the same thing a hundred times? That's where *loops* become essential."
     },
     {
       "id": "1.5",
       "title": "Loops: Processing Every Row in Your Portfolio",
-      "content": "Imagine calculating the total value of a 200-position portfolio by hand. You'd scan each position, multiply shares by price, and add it to a running total. That's a **loop** — repeating the same operation for each item in a collection.\n\nLoops are one of the most powerful concepts in programming. They let you process thousands of data points with a few lines of code. You've used them extensively — every time your code iterates over years in a DCF projection, partnerships in a map, or keywords in a classifier, it's using a loop.",
+      "content": "Imagine calculating the total value of a 200-position portfolio by hand. You'd scan each position, multiply shares by price, and add it to a running total. That's a **loop** — repeating the same operation for each item in a collection.\n\nLoops are one of the most powerful concepts in programming. They let you process thousands of data points with a few lines of code. You've used them extensively — every time your code iterates over years in a DCF projection, partnerships in a map, or keywords in a classifier, it's using a loop.\n\nThree array methods you'll see everywhere: `.push(item)` adds to the end of a list. `.filter(condition)` keeps only matching items (like filtering a Bloomberg screen). `.map(transform)` transforms every item into a new list (like applying a formula to an entire column). These are loops in disguise — each one iterates over the array internally.\n\nLet's see the most satisfying loop in your codebase — the DCF projection engine...",
       "personalExample": {
         "repoName": "artemis-dcf-calculator",
         "filePath": "src/lib/dcf.ts",
@@ -183,7 +183,7 @@
         "explanation": "Both repeat the same operation across a collection. The DCF loop is literally the financial modeling process automated: project year 1, project year 2, ... project year 10. Each iteration builds on the last, just like compound growth in a spreadsheet."
       },
       "deepDive": "### Three Ways to Loop\n\n1. **for loop** — When you know exactly how many times: `for (let i = 0; i < 10; i++)`\n2. **Array methods** — When processing each item in a list: `data.map(item => transform(item))`\n3. **for...of loop** — When you want each item directly: `for (const item of items) { ... }`\n\nYour partnership map uses array methods extensively:\n```\nconst filteredPartnerships = partnerships.filter(p => selectedToken === 'All' || p.token === selectedToken);\n```\nThis `.filter()` is a loop in disguise — it checks every partnership and keeps only the ones matching the selected token.",
-      "reflection": "The DCF loop uses a for loop with a counter (year = 1 to 10). The partnership map uses .filter() with a condition. When would you use a counted for loop versus .filter()? Think about whether you're building something new row-by-row or selecting from existing data."
+      "reflection": "The DCF loop uses a for loop with a counter (year = 1 to 10). The partnership map uses .filter() with a condition. When would you use a counted for loop versus .filter()? Think about whether you're building something new row-by-row or selecting from existing data.\n\n**Up next:** You now have all five building blocks. Let's see them work together in one complete function — the DCF engine."
     },
     {
       "id": "1.6",
@@ -215,10 +215,11 @@
   ],
   "quiz": [
     {
+      "type": "multiple-choice",
       "id": 1,
       "question": "In your DCF calculator, what does useState<string | null>('PYPL') create?",
       "options": [
-        "A variable called 'PYPL' that holds the string 'useState'",
+        "A database table called 'PYPL' that stores user settings",
         "A reactive variable initialized to 'PYPL' that can hold text or be empty (null)",
         "A function that changes the page title to 'PYPL'",
         "A constant that can never be changed after creation"
@@ -226,7 +227,7 @@
       "correctAnswer": 1,
       "explanation": "useState creates a reactive state variable. The <string | null> type annotation means it holds either a text string or null. 'PYPL' is the initial value. When this variable changes (via setTicker), React re-renders the UI.",
       "explanationsPerOption": [
-        "The variable name is 'ticker' (from destructuring), not 'PYPL'. 'PYPL' is the initial value, not the name.",
+        "useState has nothing to do with databases. It creates a reactive state variable in the browser, not a database table.",
         "Correct! useState creates a reactive variable. <string | null> means it can be text or empty. 'PYPL' is the starting value.",
         "useState creates a state variable, not a function that changes the page title. The page title is separate.",
         "useState creates a variable that CAN change — that's the whole point. const in the destructuring refers to the reference, not the value."
@@ -235,10 +236,11 @@
       "source": "personal"
     },
     {
+      "type": "multiple-choice",
       "id": 2,
       "question": "What does the ? mean in price?: number inside the PrefItem interface?",
       "options": [
-        "The price is uncertain and might be wrong",
+        "The price must be verified before use",
         "The field is optional — an object might or might not have it",
         "The price is a question that needs to be answered",
         "The number could be negative"
@@ -246,7 +248,7 @@
       "correctAnswer": 1,
       "explanation": "The ? after a property name in a TypeScript interface means the field is optional. A PrefItem must always have ticker and notional, but price and change are optional — they might not be available yet (e.g., before the Yahoo Finance API responds).",
       "explanationsPerOption": [
-        "The ? doesn't indicate uncertainty about correctness — it indicates the field might not be present at all.",
+        "The ? doesn't mean verification is needed — it means the field might not be present at all in the object.",
         "Correct! The ? makes the field optional. PrefItem objects might or might not include price. This is useful when data arrives asynchronously.",
         "This isn't a question — it's a type annotation syntax. The ? is part of TypeScript's type system.",
         "The ? has nothing to do with the sign of the number. A number can be negative regardless of whether the field is optional."
@@ -255,10 +257,11 @@
       "source": "personal"
     },
     {
+      "type": "multiple-choice",
       "id": 3,
       "question": "In the DCF calculator, why is revenue declared with let instead of const?",
       "options": [
-        "let is for numbers, const is for strings",
+        "let is for temporary values, const is for permanent values",
         "let allows the value to change; revenue grows each year in the loop",
         "let is faster than const for calculations",
         "There's no difference; they're interchangeable"
@@ -266,7 +269,7 @@
       "correctAnswer": 1,
       "explanation": "let declares a variable whose value can be reassigned. revenue changes every iteration of the for loop (revenue = revenue * (1 + growthRate)). const declares a variable that can't be reassigned — like baseRevenue, which stays the same throughout.",
       "explanationsPerOption": [
-        "let vs const has nothing to do with data types. Both can hold any type.",
+        "Close but misleading! let allows reassignment (not just temporary use), and const prevents reassignment (not permanence of the value itself — const objects can still be mutated).",
         "Correct! let means 'this value will change.' Revenue compounds each year: revenue = revenue * (1 + growthRate). const would throw an error on reassignment.",
         "There's no performance difference between let and const. The choice is about intent and correctness.",
         "They are NOT interchangeable. Trying to reassign a const variable throws an error. This distinction helps catch bugs."
@@ -275,6 +278,7 @@
       "source": "personal"
     },
     {
+      "type": "multiple-choice",
       "id": 4,
       "question": "In the DAT Monitor parser, what happens when share_count equals token_count?",
       "codeSnippet": "if share_count > token_count:\n    classification = HoldingClassification.SHARE_BUYBACK\nelif token_count > share_count:\n    classification = HoldingClassification.TOKEN_HOLDING\nelse:\n    classification = HoldingClassification.UNKNOWN",
@@ -296,6 +300,7 @@
       "source": "personal"
     },
     {
+      "type": "multiple-choice",
       "id": 5,
       "question": "What does the break statement do in the DAT Monitor's switch router?",
       "options": [
@@ -316,6 +321,7 @@
       "source": "personal"
     },
     {
+      "type": "multiple-choice",
       "id": 6,
       "question": "In the DCF loop, what does sumPvFCF += pvFCF do?",
       "codeSnippet": "for (let year = 1; year <= TOTAL_PROJECTION_YEARS; year++) {\n  const pvFCF = fcf * discountFactor;\n  sumPvFCF += pvFCF;\n}",
@@ -337,12 +343,13 @@
       "source": "personal"
     },
     {
+      "type": "multiple-choice",
       "id": 7,
       "question": "In the Artemis dbt macro, what does {% if not loop.last %},{% endif %} accomplish?",
       "options": [
         "It adds a comma after every column including the last one",
         "It adds a comma between columns but NOT after the last one (preventing SQL syntax errors)",
-        "It checks if the loop has ended and then restarts",
+        "It prevents infinite loops by checking remaining items",
         "It removes the last column from the output"
       ],
       "correctAnswer": 1,
@@ -350,13 +357,14 @@
       "explanationsPerOption": [
         "Adding a comma after the LAST column would cause a SQL syntax error. This specifically avoids that.",
         "Correct! The condition 'not loop.last' is false on the final iteration, so no trailing comma is added. This is a common pattern in template-based code generation.",
-        "loop.last doesn't restart anything — it's a boolean that's true when the loop is on its final iteration.",
+        "loop.last has nothing to do with preventing infinite loops. It's a boolean that's true on the final iteration, used here purely for comma placement.",
         "This doesn't remove any columns — it only controls comma placement between column definitions."
       ],
       "difficulty": "medium",
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 8,
       "question": "What's the difference between an interface and an actual data object in TypeScript?",
       "options": [
@@ -377,6 +385,7 @@
       "source": "conceptual"
     },
     {
+      "type": "multiple-choice",
       "id": 9,
       "question": "Looking at the partnership map code: partnerships.filter(p => selectedToken === 'All' || p.token === selectedToken) — what does this do?",
       "options": [
@@ -397,6 +406,7 @@
       "source": "personal"
     },
     {
+      "type": "multiple-choice",
       "id": 10,
       "question": "If you were prompting Claude to add a new scenario type ('aggressive') to the DCF calculator, which file would you tell it to modify first?",
       "options": [
@@ -414,6 +424,33 @@
         "If you add the button before updating the type, TypeScript will reject the 'aggressive' value. Types first, then UI."
       ],
       "difficulty": "hard",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 11,
+      "question": "In finance, a stock ticker (string), a share price (number), and a position size (number) are all different types of data. Explain how this maps to TypeScript's type system, and why a language that enforces types would be valuable in a financial application. Use a concrete example involving a portfolio calculation.",
+      "modelAnswer": "In TypeScript, a stock ticker would be typed as a 'string' (e.g., ticker: string = 'AAPL'), a share price as a 'number' (e.g., price: number = 187.50), and a position size also as a 'number' (e.g., shares: number = 100). TypeScript's type system ensures you cannot accidentally mix these up -- for example, you could not write 'price = ticker' because assigning a string to a number variable would cause a compile-time error. In a portfolio calculation like 'const positionValue = shares * price', TypeScript guarantees both operands are numbers before the code ever runs. This is critical in finance because a type mismatch in a production calculation -- say, accidentally concatenating a string ticker into a numeric formula -- could produce silently wrong portfolio valuations. The type system acts like a Bloomberg terminal that rejects invalid field entries: it catches data-shape errors at development time rather than letting them propagate into incorrect P&L reports at runtime.",
+      "hints": ["Think about what happens if you accidentally multiply a string by a number", "Consider how TypeScript interfaces (like DCFInputs) group related financial data together"],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 12,
+      "question": "Explain what a TypeScript interface does in plain English, as if you were describing it to a non-technical colleague at a finance firm. Use the DebtItem interface from the MSTR calculator as your example.",
+      "modelAnswer": "A TypeScript interface is like a form template or a spreadsheet header row -- it defines what information must be provided, and in what format, but it does not contain any actual data itself. The DebtItem interface says: 'every debt item in our system must have exactly two pieces of information: a name (which must be text, like \"Convert 2028\") and a notional amount (which must be a number, like 1010).' It is a contract that every piece of debt data in the application must follow. If someone tries to create a debt item without a name, or with a notional amount that is text instead of a number (like \"one thousand\" instead of 1000), TypeScript will flag it as an error before the code even runs. Think of it like the column headers on a compliance spreadsheet where the Legal team has locked the column types -- you cannot put a date in the dollar amount column. The interface enforces data integrity across the entire application, so every function that works with debt items knows exactly what shape the data will be in.",
+      "hints": ["Think of interfaces as the column headers in a strictly-formatted Excel spreadsheet", "Consider what would go wrong if there were no enforced structure on the debt data"],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 13,
+      "question": "Describe the difference between a runtime error and a compile-time error. Why is it better to catch errors at compile time? Give an example of each type from a financial application context.",
+      "modelAnswer": "A compile-time error is caught before the code ever runs -- the TypeScript compiler analyzes your code and flags mistakes during development. A runtime error only appears when the application is actually executing, potentially in front of users. For example, if you wrote 'const price: number = \"hello\"' in TypeScript, the compiler would immediately show a red underline and refuse to build -- that is a compile-time error caught safely at your desk. A runtime error would be something like dividing by zero when shares outstanding is 0 in a DCF calculation: 'equityValue / sharesOutstanding' where sharesOutstanding happens to be 0 because the API returned unexpected data. The code compiles fine, but crashes (or returns Infinity) when it actually runs with real data. Compile-time errors are preferable because they are caught during development, before deployment, at zero cost to users. Runtime errors can cause incorrect valuations to appear on live dashboards, silent data corruption, or application crashes during market hours. This is why TypeScript is valuable in financial applications -- it shifts an entire category of bugs (type mismatches, missing fields, wrong data shapes) from runtime surprises to compile-time safety checks. It is the difference between a trade being rejected at the order entry stage versus failing during settlement.",
+      "hints": ["Think about when each type of error is discovered -- during coding or during usage", "Consider the Gordon Growth Model formula: what happens if discountRate equals terminalGrowthRate at runtime?"],
+      "difficulty": "medium",
       "source": "conceptual"
     }
   ]

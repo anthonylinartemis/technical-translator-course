@@ -1,34 +1,36 @@
 {
   "id": 4,
   "title": "The Language Layer — Reading Code",
-  "subtitle": "Codebase anatomy, package managers, imports, environment variables, and Git — through your own finance projects",
+  "subtitle": "Codebase anatomy, package managers, imports, environment variables, and Git — through real Artemis production code",
   "estimatedTime": "50 min",
   "sections": [
     {
       "id": "4.1",
       "title": "Reading a Codebase Like a 10-K",
-      "content": "When you open a company's 10-K filing, you don't read it top to bottom. You scan the table of contents, jump to the financial statements, check the risk factors, skim the MD&A. You have a mental model for where information lives.\n\nReading a codebase works the same way. Every project follows conventions about where files go and what they're named. Once you learn the conventions, you can open *any* project and immediately know where to look.\n\nThe root directory of a project is like the cover page of a 10-K. It contains metadata files that tell you what the project is, what it depends on, and how to run it. Let's look at your DCF calculator's root directory.",
+      "content": "When you open a company's 10-K filing, you don't read it top to bottom. You scan the table of contents, jump to the financial statements, check the risk factors, skim the MD&A. You have a mental model for where information lives.\n\nReading a codebase works the same way. Every project follows conventions about where files go and what they're named. Once you learn the conventions, you can open *any* project and immediately know where to look.\n\nThe root directory of a project is like the cover page of a 10-K. It contains metadata files that tell you what the project is, what it depends on, and how to run it. Let's look at the Artemis frontend project's root directory.",
       "personalExample": {
-        "repoName": "artemis-dcf-calculator",
+        "repoName": "artemis-frontend",
         "filePath": "(project root)",
         "language": "text",
-        "codeSnippet": "artemis-dcf-calculator/\n├── api/                    # Serverless proxy functions (runs on Vercel)\n│   └── artemis/[...path].ts\n├── src/                    # All frontend source code\n│   ├── App.tsx             # Main application component\n│   ├── main.tsx            # Entry point — boots the app\n│   ├── components/         # Reusable UI pieces\n│   ├── hooks/              # Data-fetching logic (SWR)\n│   ├── lib/                # Core business logic (DCF engine)\n│   └── types/              # TypeScript interfaces\n├── package.json            # Dependencies & scripts\n├── tsconfig.json           # TypeScript configuration\n├── vite.config.ts          # Build tool configuration\n├── tailwind.config.js      # CSS framework config\n├── vercel.json             # Deployment configuration\n├── .gitignore              # Files Git should ignore\n└── .env.example            # Template for secret keys",
+        "codeSnippet": "artemis-frontend/\n├── src/                    # All frontend source code\n│   ├── pages/              # Next.js page routes (URL structure)\n│   ├── containers/         # Page-level business logic\n│   ├── components/         # Reusable UI pieces (100+ components)\n│   ├── hooks/              # Custom React hooks for data fetching\n│   ├── contexts/           # React Context providers (state management)\n│   ├── api/                # API integration layer\n│   ├── types/              # TypeScript type definitions\n│   ├── utils/              # Utility functions\n│   ├── constants/          # Configuration and constant values\n│   ├── lib/                # Core library code (config, helpers)\n│   ├── theme/              # MUI theming (dark/light modes)\n│   └── styles/             # Global CSS styles\n├── public/                 # Static assets (favicon, fonts, images)\n├── __tests__/              # Test files (Jest + Playwright)\n├── package.json            # Dependencies & scripts\n├── tsconfig.json           # TypeScript configuration\n├── next.config.js          # Next.js framework configuration\n├── vercel.json             # Deployment configuration\n├── .env.template           # Template for environment variables\n└── .gitignore              # Files Git should ignore",
         "annotations": {
           "1": "Project root — the 'cover page'. Everything starts here.",
-          "2": "api/ folder holds serverless functions that run on Vercel's servers, not in the browser",
-          "4": "src/ is where YOUR code lives. This is the 'financial statements' section of the 10-K.",
-          "5": "App.tsx is the main component — like the consolidated income statement. Everything flows through here.",
-          "6": "main.tsx is the entry point — the first file that runs. It loads App.tsx.",
-          "7": "components/ holds reusable UI pieces — headers, tables, charts. Like exhibit attachments.",
-          "8": "hooks/ holds data-fetching logic. This is where your app talks to APIs.",
-          "9": "lib/ holds pure business logic — your DCF calculation engine. No UI code here.",
-          "10": "types/ holds TypeScript interfaces — the data dictionary for your project.",
-          "11": "package.json is the most important metadata file — we'll deep-dive into this next.",
-          "14": "vercel.json tells Vercel how to deploy your app. Like filing instructions.",
-          "15": ".gitignore lists files that should NEVER be committed to version control.",
-          "16": ".env.example is a template showing what secret keys are needed, without the actual values."
+          "2": "src/ is where all frontend code lives. This is the 'financial statements' section of the 10-K.",
+          "3": "pages/ maps directly to URLs — pages/chains.tsx becomes artemis.xyz/chains.",
+          "4": "containers/ holds page-level business logic — the orchestration layer between data and UI.",
+          "5": "components/ holds 100+ reusable UI pieces — charts, tables, cards. Like exhibit attachments.",
+          "6": "hooks/ holds data-fetching logic. This is where the app talks to backend APIs.",
+          "7": "contexts/ manages app-wide state — authentication, settings, asset metrics.",
+          "8": "api/ is the integration layer connecting to Django and FastAPI backends.",
+          "9": "types/ holds TypeScript interfaces — the data dictionary for the entire project.",
+          "14": "public/ holds static files served as-is — favicon, fonts, sitemap.",
+          "15": "__tests__/ holds both unit tests (Jest) and end-to-end tests (Playwright).",
+          "16": "package.json is the most important metadata file — we'll deep-dive into this next.",
+          "19": "vercel.json tells Vercel how to deploy the app. Like filing instructions.",
+          "20": ".env.template shows what secret keys are needed, without the actual values.",
+          "21": ".gitignore lists files that should NEVER be committed to version control."
         },
-        "explanation": "This is your DCF calculator! Notice how the structure is logical: source code in src/, deployment config at the root, API proxy in api/. Every well-organized codebase follows this pattern. The src/ folder is further divided by responsibility: components (UI), hooks (data fetching), lib (business logic), and types (data shapes)."
+        "explanation": "This is the Artemis frontend — a production Next.js blockchain analytics dashboard. Notice how the structure is logical: source code in src/, static assets in public/, configuration at the root. The src/ folder is further divided by responsibility: pages (routing), containers (business logic), components (UI), hooks (data fetching), contexts (state), and types (data shapes). With 100+ components and multiple API integrations, this organized structure is essential for a team to navigate the codebase efficiently."
       },
       "artemisExample": {
         "repoName": "artemis-dbt",
@@ -48,45 +50,55 @@
       },
       "analogy": {
         "financeConcept": "10-K table of contents: Cover Page, Business Description, Risk Factors, Financial Statements, Exhibits",
-        "techConcept": "Project root: package.json (cover), src/ (financials), tests/ (audit), api/ (exhibits), .env (confidential)",
+        "techConcept": "Project root: package.json (cover), src/ (financials), __tests__/ (audit), api/ (exhibits), .env (confidential)",
         "explanation": "Both follow a standardized structure so any reader can find what they need quickly. An SEC analyst knows where to find risk factors in any 10-K. A developer knows where to find source code in any project. The conventions are different, but the principle is identical: organize by purpose, follow the standard."
       },
-      "deepDive": "### Convention Over Configuration\n\nMost frameworks enforce conventions:\n- **React/Vite**: Source code in `src/`, entry point is `main.tsx`\n- **Django**: Apps in named folders, settings in `settings.py`, URLs in `urls.py`\n- **dbt**: Models in `models/`, macros in `macros/`, tests in `tests/`\n\nThis is called 'convention over configuration' — instead of requiring you to specify where everything is, frameworks assume standard locations. Break the convention and things stop working.\n\nIt's like how every 10-K has Item 1 (Business), Item 1A (Risk Factors), Item 7 (MD&A), Item 8 (Financial Statements). The SEC mandates the structure so analysts can compare across companies.",
-      "reflection": "Open your DCF calculator project and your DAT Monitor project side by side. What structural elements do they share? What's different? Think about why a Python project (DAT Monitor scraper) and a TypeScript project (DCF calculator) organize files differently."
+      "deepDive": "### Convention Over Configuration\n\nMost frameworks enforce conventions:\n- **Next.js**: Pages in `pages/`, components in `components/`, API routes in `pages/api/`\n- **Django**: Apps in named folders, settings in `settings.py`, URLs in `urls.py`\n- **dbt**: Models in `models/`, macros in `macros/`, tests in `tests/`\n\nThis is called 'convention over configuration' — instead of requiring you to specify where everything is, frameworks assume standard locations. Break the convention and things stop working.\n\nIt's like how every 10-K has Item 1 (Business), Item 1A (Risk Factors), Item 7 (MD&A), Item 8 (Financial Statements). The SEC mandates the structure so analysts can compare across companies.",
+      "reflection": "Compare the Artemis frontend project structure (Next.js with pages/, containers/, components/) to the Artemis backend structure (Django with artemis/core/, artemis_dagster/, manage.py). What structural elements do they share? What's different? Think about why a Python/Django project and a TypeScript/Next.js project organize files differently — and what stays the same."
     },
     {
       "id": "4.2",
       "title": "package.json: Your Project's List of Counterparties",
-      "content": "In finance, every fund has counterparties — prime brokers, custodians, clearing houses, data vendors. If any counterparty fails, your fund is affected. You'd never run a fund without knowing exactly who your counterparties are and what services they provide.\n\n`package.json` is the counterparty list for a JavaScript/TypeScript project. It declares every external library your project depends on, what version you need, and what scripts you can run. It's the single most important file in any Node.js project.\n\nLet's read your DCF calculator's package.json.",
+      "content": "In finance, every fund has counterparties — prime brokers, custodians, clearing houses, data vendors. If any counterparty fails, your fund is affected. You'd never run a fund without knowing exactly who your counterparties are and what services they provide.\n\n`package.json` is the counterparty list for a JavaScript/TypeScript project. It declares every external library your project depends on, what version you need, and what scripts you can run. It's the single most important file in any Node.js project.\n\nLet's read the Artemis frontend's package.json.",
       "personalExample": {
-        "repoName": "artemis-dcf-calculator",
+        "repoName": "artemis-frontend",
         "filePath": "package.json",
         "language": "json",
-        "codeSnippet": "{\n  \"name\": \"artemis-dcf-calculator\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"dev:vercel\": \"vercel dev\",\n    \"build\": \"tsc -b && vite build\",\n    \"lint\": \"eslint .\",\n    \"preview\": \"vite preview\"\n  },\n  \"dependencies\": {\n    \"react\": \"^19.2.0\",\n    \"react-dom\": \"^19.2.0\",\n    \"swr\": \"^2.4.0\"\n  },\n  \"devDependencies\": {\n    \"@eslint/js\": \"^9.39.1\",\n    \"@types/react\": \"^19.2.5\",\n    \"@types/react-dom\": \"^19.2.3\",\n    \"@vercel/node\": \"^5.5.28\",\n    \"@vitejs/plugin-react\": \"^5.1.1\",\n    \"tailwindcss\": \"^3.4.19\",\n    \"typescript\": \"~5.9.3\",\n    \"vite\": \"^7.2.4\"\n  }\n}",
+        "codeSnippet": "{\n  \"name\": \"artemis-dashboard-frontend\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"engines\": {\n    \"node\": \"22.x\"\n  },\n  \"scripts\": {\n    \"dev\": \"next dev\",\n    \"dev-3001\": \"next dev -p 3001\",\n    \"build\": \"next build\",\n    \"start\": \"next start\",\n    \"lint\": \"next lint\",\n    \"lint-fix\": \"next lint --fix\",\n    \"storybook\": \"storybook dev -p 6006\",\n    \"test\": \"jest\",\n    \"prepare\": \"husky install\",\n    \"knip\": \"knip\",\n    \"analyze\": \"next build && echo '\\nOpen .next/analyze/client.html'\"\n  },\n  \"dependencies\": {\n    \"@mui/material\": \"^5.13.4\",\n    \"@stytch/nextjs\": \"^6.0.0\",\n    \"axios\": \"^1.2.2\",\n    \"highcharts\": \"^11.3.0\",\n    \"lodash\": \"^4.17.21\",\n    \"next\": \"14.2.35\",\n    \"react\": \"^18.3.1\",\n    \"react-dom\": \"^18.3.1\",\n    \"recharts\": \"^2.5.0\",\n    \"swr\": \"^2.1.3\"\n  },\n  \"devDependencies\": {\n    \"@playwright/test\": \"^1.57.0\",\n    \"@storybook/nextjs\": \"8.1.1\",\n    \"@testing-library/react\": \"^16.0.0\",\n    \"@types/react\": \"^18.3.3\",\n    \"husky\": \"^8.0.0\",\n    \"jest\": \"^29.7.0\",\n    \"prettier\": \"^2.8.8\",\n    \"typescript\": \"^5.9.3\"\n  }\n}",
         "annotations": {
           "1": "Opening brace — package.json is a JSON object (key-value pairs)",
-          "2": "Project name — used when publishing to npm (you won't publish this, but it's still required)",
-          "3": "private: true means 'don't accidentally publish this to npm'. Safety guard.",
-          "5": "type: 'module' enables modern ES module syntax (import/export instead of require())",
-          "6": "scripts are runnable commands — like macros in Excel. 'npm run dev' runs 'vite'.",
-          "7": "dev starts the development server. This is what you run while coding.",
-          "9": "build compiles TypeScript first (tsc -b), then bundles everything (vite build) for production",
-          "12": "dependencies are packages your app NEEDS to run. These ship to users.",
-          "13": "React 19 — the UI framework. ^19.2.0 means 'any 19.x version >= 19.2.0'.",
-          "15": "SWR — a data-fetching library. Only 3 runtime dependencies! Very lean.",
-          "17": "devDependencies are tools YOU need while developing. Users never download these.",
-          "23": "tailwindcss — CSS utility framework. Only needed during build, not at runtime.",
-          "24": "typescript — the compiler that checks your types. Also only needed during development."
+          "2": "Project name — 'artemis-dashboard-frontend' identifies this as the Artemis analytics dashboard",
+          "4": "private: true means 'don't accidentally publish this to npm'. Safety guard.",
+          "5": "engines specifies that Node.js 22.x is required to run this project",
+          "8": "scripts are runnable commands — like macros in Excel. 'npm run dev' runs 'next dev'.",
+          "9": "dev starts the Next.js development server. This is what engineers run while coding.",
+          "11": "build compiles the entire app for production deployment",
+          "12": "start runs the production server after building",
+          "15": "storybook launches a component showcase — a visual catalog of all UI pieces",
+          "16": "test runs the Jest test suite to verify code correctness",
+          "22": "dependencies are packages the app NEEDS to run. These ship to users.",
+          "23": "@mui/material — Google's Material-UI component library for the entire design system",
+          "24": "@stytch/nextjs — authentication service. Handles user login and sessions.",
+          "25": "axios — HTTP client for making API requests to the Django and FastAPI backends",
+          "26": "highcharts — the charting library powering all data visualizations",
+          "28": "next — the Next.js framework itself. Version 14.2.35 (exact pin, not a range).",
+          "29": "react — the UI framework. ^18.3.1 means 'any 18.x version >= 18.3.1'.",
+          "31": "recharts — a second charting library, used for specific chart types",
+          "32": "swr — data-fetching library with caching and revalidation",
+          "34": "devDependencies are tools engineers need while developing. Users never download these.",
+          "37": "@types/react — TypeScript type definitions for React. Only needed during development.",
+          "38": "husky — runs pre-commit hooks to enforce code quality before every commit",
+          "40": "typescript — the compiler that checks types. Also only needed during development."
         },
-        "explanation": "Your DCF calculator has only 3 runtime counterparties: React (UI framework), React DOM (connects React to the browser), and SWR (data fetching). That's remarkably lean. The devDependencies are tools that help you during development — TypeScript checks your types, Vite bundles your code, ESLint catches style issues. None of these ship to users."
+        "explanation": "The Artemis frontend has roughly 80 runtime dependencies (shown here is a representative subset). That's a production-scale application: Material-UI for the design system, Stytch for authentication, Highcharts for data visualization, SWR for data fetching, and Next.js as the framework. Compare this to a simple personal project with 3 dependencies — more counterparties means more functionality, but also more complexity to manage."
       },
       "analogy": {
-        "financeConcept": "Fund counterparty list: Goldman Sachs (prime broker), BNY Mellon (custodian), Bloomberg (data vendor)",
-        "techConcept": "package.json: React (UI framework), SWR (data fetcher), Vite (build tool), TypeScript (type checker)",
-        "explanation": "Both list external services your operation depends on. Dependencies are runtime counterparties (Goldman can't go down or your fund stops). DevDependencies are operational tools (you need Bloomberg terminals, but your LPs don't). The ^ in version numbers is like saying 'we need Goldman's current prime brokerage service or a compatible upgrade.'"
+        "financeConcept": "Fund counterparty list: Goldman Sachs (prime broker), BNY Mellon (custodian), Bloomberg (data vendor), DTCC (clearing)",
+        "techConcept": "package.json: React (UI framework), Next.js (server framework), MUI (design system), Highcharts (visualization), Stytch (auth)",
+        "explanation": "Both list external services your operation depends on. Dependencies are runtime counterparties (if MUI goes down, the entire UI breaks). DevDependencies are operational tools (you need Prettier to format code, but users don't). The ^ in version numbers is like saying 'we need Goldman's current prime brokerage service or a compatible upgrade.'"
       },
-      "deepDive": "### Version Numbers: Semver\n\nVersions follow **Semantic Versioning** (semver): MAJOR.MINOR.PATCH\n- **^19.2.0** — 'Compatible with 19.x' (allows 19.2.1, 19.3.0, but NOT 20.0.0)\n- **~5.9.3** — 'Patch updates only' (allows 5.9.4, but NOT 5.10.0)\n- **1.0.0** — 'Exactly this version'\n\nMajor version bumps (19 to 20) often contain **breaking changes** — code that worked before might break. That's why ^ stops at the major boundary. It's like a contract amendment: minor changes (interest rate tweaks) are fine, but a complete restructuring (major version) requires renegotiation.\n\n### npm install\n\nWhen you run `npm install`, npm reads package.json, downloads every dependency (and their dependencies), and stores them in `node_modules/`. This folder can contain thousands of files — that's why it's in .gitignore.",
-      "reflection": "Compare your DCF calculator's package.json (3 runtime dependencies) with the MSTR calculator's (4 runtime dependencies — adds 'recharts' for charts). Why is having fewer dependencies generally better? Think about maintenance burden and what happens when a dependency releases a breaking change."
+      "deepDive": "### Version Numbers: Semver\n\nVersions follow **Semantic Versioning** (semver): MAJOR.MINOR.PATCH\n- **^18.3.1** — 'Compatible with 18.x' (allows 18.3.2, 18.4.0, but NOT 19.0.0)\n- **~5.9.3** — 'Patch updates only' (allows 5.9.4, but NOT 5.10.0)\n- **14.2.35** — 'Exactly this version' (no prefix = exact pin)\n\nNotice the Artemis frontend pins Next.js to exactly 14.2.35 (no ^). Major framework upgrades can break everything — the team wants to control exactly when that happens. But React gets ^18.3.1 because React minor updates are safe. It's like a contract amendment: minor changes (interest rate tweaks) are fine, but a complete restructuring (major version) requires renegotiation.\n\n### npm install\n\nWhen you run `npm install`, npm reads package.json, downloads every dependency (and their dependencies), and stores them in `node_modules/`. This folder can contain thousands of files — that's why it's in .gitignore.",
+      "reflection": "The Artemis frontend has ~80 runtime dependencies compared to a simple personal project's 3. What are the tradeoffs of having more dependencies? Think about maintenance burden, security surface area, and what happens when a dependency releases a breaking change. Why might a production platform accept this tradeoff?"
     },
     {
       "id": "4.3",
@@ -101,14 +113,14 @@
           "1": "django==3.2.25 — exact version pinning with ==. Much stricter than npm's ^ notation.",
           "2": "django-cors-headers handles Cross-Origin Resource Sharing — we'll cover this in Module 5",
           "3": "django-redis — a caching layer. Like keeping frequently-accessed data in fast memory.",
-          "4": "django-rest-framework builds the REST API that your frontend talks to",
+          "4": "django-rest-framework builds the REST API that the frontend talks to",
           "6": "requests is Python's HTTP library — used by many other packages (dagster, dbt-core, etc.)",
           "7": "sentry-sdk — error tracking service. When something crashes in production, Sentry alerts the team.",
           "8": "snowflake-connector-python — connects to Snowflake data warehouse. Key counterparty!",
           "9": "pandas — the data analysis library. You'd recognize this from Python data science work.",
           "10": "yfinance — Yahoo Finance data. This is how the backend fetches stock prices."
         },
-        "explanation": "The Artemis backend has 365 dependencies! That's because it's a production platform handling blockchain analytics, data pipelines, and a REST API. Compare that to your DCF calculator's 3 runtime dependencies. More dependencies = more counterparty risk, but also more functionality. The # comments after each line show which packages required this dependency — like tracing why a counterparty was onboarded."
+        "explanation": "The Artemis backend has 365 dependencies! That's because it's a production platform handling blockchain analytics, data pipelines, and a REST API. Compare that to the frontend's ~80 JavaScript dependencies. More dependencies = more counterparty risk, but also more functionality. The # comments after each line show which packages required this dependency — like tracing why a counterparty was onboarded."
       },
       "analogy": {
         "financeConcept": "Bank's vendor management spreadsheet: Goldman (prime broker, v3.2), Bloomberg (data, v2.31), ICE (clearing, v3.15)",
@@ -116,142 +128,164 @@
         "explanation": "Both track external dependencies with pinned versions. The == in Python is like a fixed-rate contract — you know exactly what you're getting. The ^ in JavaScript is like a floating-rate agreement — you accept compatible updates automatically. Python's approach is more conservative (production safety), JavaScript's is more flexible (development speed)."
       },
       "deepDive": "### Package Managers Across Languages\n\n| Language | Package Manager | Manifest File | Lock File |\n|----------|----------------|---------------|----------|\n| JavaScript | npm / yarn | package.json | package-lock.json |\n| Python | pip / uv | requirements.txt | requirements.txt (pinned) |\n| dbt | dbt deps | packages.yml | package-lock.yml |\n| Ruby | bundler | Gemfile | Gemfile.lock |\n| Rust | cargo | Cargo.toml | Cargo.lock |\n\nThe dbt project at Artemis also has a package manifest:\n```yaml\npackages:\n  - package: dbt-labs/dbt_utils\n    version: 1.1.0\n  - package: metaplane/dbt_expectations\n    version: 0.10.8\n```\nSame concept, different syntax. The pattern is universal: declare what you need, pin versions, let a tool install everything.",
-      "reflection": "The Artemis backend pins exact versions (==3.2.25) while your DCF calculator allows compatible updates (^19.2.0). When would you prefer strict pinning versus flexible ranges? Think about a production system serving thousands of API calls versus a personal project you're actively developing."
+      "reflection": "The Artemis backend pins exact versions (==3.2.25) while the Artemis frontend allows compatible updates (^18.3.1). When would you prefer strict pinning versus flexible ranges? Think about a production system serving thousands of API calls versus a frontend where rapid iteration is valued."
     },
     {
       "id": "4.4",
       "title": "Imports and Exports: How Files Talk to Each Other",
-      "content": "In a large organization, different departments specialize: trading desk handles execution, research publishes reports, compliance reviews filings. They communicate through well-defined interfaces — research doesn't execute trades directly.\n\nCode files work the same way. Each file has a specific responsibility, and files communicate through **imports** and **exports**. A file `export`s what it wants to make public, and other files `import` what they need. This is the foundation of modular code.\n\nLet's look at how your DCF calculator's files are connected.",
+      "content": "In a large organization, different departments specialize: trading desk handles execution, research publishes reports, compliance reviews filings. They communicate through well-defined interfaces — research doesn't execute trades directly.\n\nCode files work the same way. Each file has a specific responsibility, and files communicate through **imports** and **exports**. A file `export`s what it wants to make public, and other files `import` what they need. This is the foundation of modular code.\n\nLet's look at how the Artemis backend's API views import from across the codebase.",
       "personalExample": {
-        "repoName": "artemis-dcf-calculator",
-        "filePath": "src/App.tsx",
-        "language": "TypeScript",
-        "codeSnippet": "import { useState, useCallback, useEffect, useMemo } from 'react';\nimport type { DCFInputs, ScenarioType, HistoricalFinancials } from './types';\nimport { useDCFCalculation, useSensitivityMatrix } from './hooks/useDCFCalculation';\nimport { useArtemisPrice } from './hooks/useArtemisPrice';\nimport { useArtemisIncomeStatements, useArtemisBalanceSheet, useArtemisCashFlows } from './hooks/useArtemisFinancials';\nimport { computeDefaults, generateScenarioInputs } from './lib/defaults';\nimport { DEFAULT_INPUTS } from './lib/constants';\nimport { MEGACAP_TICKERS } from './lib/tickers';\n\nimport Header from './components/Header';\nimport InputPanel from './components/InputPanel';\nimport ValuationSummary from './components/ValuationSummary';\nimport ProjectionTable from './components/ProjectionTable';\nimport HistoricalTable from './components/HistoricalTable';\nimport SensitivityMatrix from './components/SensitivityMatrix';\nimport Footer from './components/Footer';",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/core/views/v2.py",
+        "language": "python",
+        "codeSnippet": "import logging\nfrom dataclasses import asdict\n\nimport pandas as pd\nfrom django.db import transaction\nfrom django.http import HttpResponse\nfrom django.shortcuts import get_object_or_404\nfrom django.utils.decorators import method_decorator\nfrom django.views.decorators.csrf import csrf_exempt\nfrom rest_framework.response import Response\nfrom rest_framework.views import APIView\n\nfrom artemis.auth.view_decorators import (\n    authenticate_restrict_anonymous,\n)\nfrom artemis.core.data_router import data_fetcher, utils\nfrom artemis.core.dataclasses.chart_dataclasses import (\n    AggregationGranularity,\n    ChartAsset,\n    ChartConfigV2,\n    ChartSeries,\n    DisplaySettings,\n    SeriesMetadata,\n)\nfrom artemis.core.dataclasses.metric_dataclasses import MetricInfo\nfrom artemis.core.dataclasses.permissions_dataclasses import (\n    ChartPermissions,\n    SharingStatus,\n)\nfrom artemis.core.metrics.params import Params\nfrom artemis.core.models import (\n    Chart,\n    UserChartInteractions,\n    UserEvent,\n)\nfrom artemis.core.serializers.chart_serializers import (\n    ChartAssetSerializer,\n    ChartConfigV2Serializer,\n    ChartDataSerializer,\n    DataViewV2QuerySerializer,\n)\nfrom artemis.core.v2_helpers.asset_helpers import (\n    get_asset_metadata_for_chain_asset_type,\n    get_chain_and_bridge_assets,\n)\nfrom artemis.core.v2_helpers.chart_helpers import (\n    create_chart_entry_models_v2,\n    get_chart_config_from_chart_id,\n)\nfrom artemis.core.v2_helpers.metric_helpers import (\n    generic_dataview,\n)\nfrom artemis.core.v2_helpers.string_helpers import camel_to_upper_snake\nfrom artemis.core.views.chart import upsert_new_chart_entries\nfrom artemis.core.views.utils.common import (\n    get_application,\n    get_category,\n)\nfrom artemis.core.views.utils.stytch import max_limited_exceeeded, try_get_stytch_user\nfrom artemis.exceptions.decorator import handle_exceptions_v1",
         "annotations": {
-          "1": "Import React hooks from the 'react' package (node_modules). No ./ means it's an external package.",
-          "2": "'import type' means we're importing TypeScript interfaces only — they disappear at runtime.",
-          "3": "'./hooks/useDCFCalculation' — the ./ means 'relative to this file'. It's in the hooks/ subfolder.",
-          "4": "Each hook is a named export — we pick just the ones we need with { curly braces }.",
-          "5": "One file can export multiple things — we import three hooks from useArtemisFinancials.",
-          "6": "'./lib/defaults' — business logic functions. computeDefaults calculates smart starting inputs.",
-          "7": "'./lib/constants' — shared configuration values. DEFAULT_INPUTS is used across files.",
-          "8": "'./lib/tickers' — the list of supported stock tickers.",
-          "10": "'Header' without curly braces — this is a default export. Each file can have ONE default export.",
-          "11": "Each component is imported from its own file. One component per file is a React convention."
+          "1": "Standard library import — logging is built into Python, no install needed.",
+          "4": "pandas imported from pip (third-party). No dot prefix means it's an external package.",
+          "5": "Django framework imports — from django.db, django.http, etc. These are the framework's tools.",
+          "10": "REST framework — the library that turns Django views into API endpoints.",
+          "13": "from artemis.auth — internal import using dotted path. artemis.auth is a module inside this project.",
+          "16": "from artemis.core.data_router — the data fetching layer. Like an internal 'department'.",
+          "17": "Multiple items imported from one module using parentheses — Python's way of multi-line imports.",
+          "25": "MetricInfo is imported from a separate dataclasses module — the data dictionary.",
+          "31": "Models are the database layer — Chart, UserChartInteractions, UserEvent are database tables.",
+          "36": "Serializers convert between Python objects and JSON — the API's 'translator' layer.",
+          "42": "Helper functions imported from specialized sub-modules — each has a focused responsibility.",
+          "53": "camel_to_upper_snake is a string utility — converting between naming conventions.",
+          "59": "Stytch is the authentication service — checking if users are logged in and authorized."
         },
-        "explanation": "App.tsx is the 'CEO' of your application — it imports from every department. Types from the data dictionary. Hooks from the data-fetching team. Business logic from the finance team. UI components from the design team. Each import line is like an org chart connection. The ./ prefix means 'look inside this project'; no prefix means 'look in node_modules'."
+        "explanation": "This is the Artemis backend's V2 API view file — it imports from 15+ different modules across the codebase. The pattern mirrors a corporate org chart: authentication (artemis.auth), data routing (data_router), data models (models), API serializers (serializers), and helper utilities. Python uses dotted paths (artemis.core.models) instead of relative file paths (./models), but the concept is identical to JavaScript imports."
       },
       "artemisExample": {
-        "repoName": "artemis-dcf-calculator",
-        "filePath": "src/types/index.ts",
+        "repoName": "artemis-frontend",
+        "filePath": "src/types/charts.ts",
         "language": "TypeScript",
-        "codeSnippet": "// ===== DCF Inputs =====\nexport interface DCFInputs {\n  revenueGrowthPhase1: number;\n  revenueGrowthPhase2: number;\n  fcfMargin: number;\n  discountRate: number;\n  terminalGrowthRate: number;\n  netDebt: number;\n  sharesOutstanding: number;\n  baseRevenue: number;\n}\n\n// ===== Scenarios =====\nexport type ScenarioType = 'worst' | 'base' | 'best';\n\n// ===== Stock Price =====\nexport interface StockQuote {\n  symbol: string;\n  price: number;\n  previousClose: number;\n  changePercent: number;\n}",
+        "codeSnippet": "import { StaticImageData } from 'next/image'\nimport { KeyedMutator } from 'swr'\n\nimport { MetricInfo, MetricsByKey } from 'types/metrics'\nimport { AccessRight, SharingStatus } from 'types/permissions'\n\nexport interface ChartConfigV2 {\n  id?: number\n  permissions?: ChartPermissions\n  title: string\n  description?: string\n  is_favorite?: boolean\n  display_settings: DisplaySettings\n  series_metadata: SeriesMetadata[]\n  preview_url?: string\n  separateRequests?: boolean\n}\n\nexport enum GranularityTypes {\n  daily = 'daily',\n  weekly = 'weekly',\n  monthly = 'monthly',\n  ytd = 'ytd',\n  oneYear = 'oneYear',\n  all = 'all',\n  custom = 'custom'\n}\n\nexport enum AggregationGranularity {\n  DAY = 'DAY',\n  WEEK = 'WEEK',\n  MONTH = 'MONTH',\n  QUARTER = 'QUARTER',\n  YEAR = 'YEAR'\n}\n\nexport interface SeriesMetadata {\n  asset: AssetV2\n  chain?: AssetV2\n  metric: MetricInfo\n  dimension_type?: DimensionType\n  series_type: SeriesType\n  display: DisplayType\n  scale: ChartScale\n  units: ChartUnits\n  color: string\n  y_axis: number\n  hidden?: boolean\n}",
         "annotations": {
-          "1": "Comment headers organize the file by domain — like sections in a data dictionary.",
-          "2": "export makes this interface available for import by other files.",
-          "3": "Every field has a type annotation. This IS the contract that other files rely on.",
-          "13": "ScenarioType is a union type — can only be 'worst', 'base', or 'best'. Used by multiple files.",
-          "16": "StockQuote defines the shape of price data. Used by useArtemisPrice.ts and App.tsx."
+          "1": "Import from 'next/image' — an external package (no ./ prefix). StaticImageData is a type.",
+          "4": "Import from 'types/metrics' — an internal project file. MetricInfo defines the shape of metric data.",
+          "5": "AccessRight and SharingStatus are imported from another types file — permissions data shapes.",
+          "7": "export interface makes ChartConfigV2 available to any file that imports it.",
+          "8": "The ? means optional — id might not exist yet (new charts don't have an ID).",
+          "14": "SeriesMetadata[] — an array of series configurations. Each series is one line on a chart.",
+          "19": "export enum creates a fixed set of allowed values — granularity can ONLY be one of these.",
+          "36": "SeriesMetadata defines everything needed to render one data series on a chart."
         },
-        "explanation": "This types file is the data dictionary for your entire project. It exports interfaces that define the 'shape' of data flowing through the app. When App.tsx says `import type { DCFInputs } from './types'`, it's referencing this contract. If you change DCFInputs here, TypeScript will flag every file that needs updating."
+        "explanation": "This types file is the data dictionary for the Artemis frontend's charting system. It exports interfaces and enums that define the 'shape' of chart data flowing through the app. When a component says `import { ChartConfigV2 } from 'types/charts'`, it's referencing this contract. If you change ChartConfigV2 here, TypeScript will flag every file that needs updating — like a cascading amendment to a master agreement."
       },
       "analogy": {
         "financeConcept": "Org chart: Research publishes reports (exports), Trading desk reads them (imports). Compliance exports audit requirements, Operations imports them.",
-        "techConcept": "File system: types/index.ts exports interfaces, App.tsx imports them. lib/dcf.ts exports calculateDCF, hooks/useDCFCalculation.ts imports it.",
+        "techConcept": "File system: types/charts.ts exports interfaces, views/v2.py imports models and serializers. Each module has a clear responsibility.",
         "explanation": "Both create clear boundaries of responsibility. Research doesn't execute trades. The types file doesn't render UI. Imports and exports are the formal communication channels between modules — like inter-department memos with a clear contract about what information is being shared."
       },
-      "reflection": "App.tsx imports from 8 different files. Why do you think the code is split across so many files instead of putting everything in one giant file? Think about what happens when you need to change the DCF formula — how many files do you need to touch?"
+      "reflection": "The Artemis backend's v2.py imports from 15+ different modules. Why do you think the code is split across so many files instead of putting everything in one giant file? Think about what happens when you need to change the chart permissions logic — how many files do you need to touch versus how many you can safely ignore?"
     },
     {
       "id": "4.5",
       "title": "The Entry Point: Where Code Starts Running",
-      "content": "Every application has a starting point — the first line of code that executes when you open the app. In a 10-K, the first thing you see is the cover page with the company name, filing date, and CIK. In a codebase, the entry point is the file that bootstraps everything.\n\nIn your React apps, the entry point is always `main.tsx`. It does one thing: connect your app to the browser's DOM (the HTML page). From there, App.tsx takes over and renders everything else.",
+      "content": "Every application has a starting point — the first line of code that executes when you open the app. In a 10-K, the first thing you see is the cover page with the company name, filing date, and CIK. In a codebase, the entry point is the file that bootstraps everything.\n\nThe Artemis platform has two entry points — one for each layer. The backend starts with `manage.py` (Django's command-line utility). The frontend starts with `_app.tsx` (Next.js's application wrapper). Let's examine both.",
       "personalExample": {
-        "repoName": "artemis-dcf-calculator",
-        "filePath": "src/main.tsx",
+        "repoName": "artemis-frontend",
+        "filePath": "src/pages/_app.tsx",
         "language": "TypeScript",
-        "codeSnippet": "import { StrictMode } from 'react'\nimport { createRoot } from 'react-dom/client'\nimport './index.css'\nimport App from './App.tsx'\n\ncreateRoot(document.getElementById('root')!).render(\n  <StrictMode>\n    <App />\n  </StrictMode>,\n)",
+        "codeSnippet": "import type { FC } from 'react'\nimport Head from 'next/head'\nimport { Router, useRouter } from 'next/router'\nimport type { AppProps } from 'next/app'\n\nimport nProgress from 'nprogress'\nimport { CacheProvider } from '@emotion/react'\nimport { ThemeProvider } from '@mui/material/styles'\n\nimport { StytchProvider } from '@stytch/nextjs'\nimport { createStytchUIClient } from '@stytch/nextjs/ui'\n\nimport { IntercomProvider } from 'react-use-intercom'\nimport { AuthProvider } from 'contexts/AuthContext'\nimport { SettingsConsumer, SettingsProvider } from 'contexts/SettingsContext'\nimport { LocalStorageProvider } from 'contexts/AppContext'\nimport { UIProvider } from 'contexts/UIContext'\nimport { AssetMetricsProvider } from 'contexts/AssetMetricsContext'\nimport { PostHogProvider } from 'contexts/PosthogContext'\n\nconst stytch = createStytchUIClient(\n  process.env.NEXT_PUBLIC_STYTCH_PUBLIC_TOKEN as string\n)\n\nconst App: FC<EnhancedAppProps> = ({ Component, emotionCache, pageProps }) => {\n  return (\n    <PostHogProvider>\n      <CacheProvider value={emotionCache}>\n        <StytchProvider stytch={stytch}>\n          <AuthProvider>\n            <SettingsProvider>\n              <ThemeProvider theme={createTheme(settings)}>\n                <UIProvider>\n                  <AssetMetricsProvider>\n                    <Component {...pageProps} />\n                  </AssetMetricsProvider>\n                </UIProvider>\n              </ThemeProvider>\n            </SettingsProvider>\n          </AuthProvider>\n        </StytchProvider>\n      </CacheProvider>\n    </PostHogProvider>\n  )\n}\n\nexport default App",
         "annotations": {
-          "1": "StrictMode enables extra development checks — like an auditor watching over your shoulder",
-          "2": "createRoot is React 19's way of connecting to the HTML page",
-          "3": "Importing the CSS file — this applies global styles to the entire app",
-          "4": "Import the main App component — this is where all your DCF calculator code lives",
-          "6": "document.getElementById('root') finds the <div id='root'> in index.html — the mounting point",
-          "7": "StrictMode wraps the entire app — it double-checks for common mistakes during development",
-          "8": "<App /> renders your application. From here, App.tsx takes over."
+          "1": "Import React's FC (FunctionComponent) type — tells TypeScript this is a component",
+          "2": "next/head lets you set the page title and meta tags in the HTML <head>",
+          "6": "nProgress shows a loading bar at the top during page transitions",
+          "8": "ThemeProvider wraps the entire app with the design system (dark/light mode)",
+          "10": "StytchProvider — authentication wraps everything. No auth = no access.",
+          "14": "AuthProvider — Artemis's own auth context, built on top of Stytch",
+          "18": "AssetMetricsProvider — loads the metric catalog so every page has access to it",
+          "19": "PostHogProvider — analytics tracking for user behavior",
+          "21": "The Stytch client reads the public token from environment variables at startup",
+          "25": "The App component — every single page in the app passes through this function",
+          "27": "Providers are nested like Russian dolls — each one adds a capability to the app",
+          "35": "<Component {...pageProps} /> renders whichever page the user navigated to"
         },
-        "explanation": "This is the absolute beginning of your app. When someone visits your DCF calculator, the browser loads index.html, which loads main.tsx, which creates a React root and renders <App />. From there, App.tsx imports components, hooks, and lib files. It's a chain reaction: main.tsx -> App.tsx -> components, hooks, lib -> external APIs. The ! after getElementById is TypeScript saying 'I promise this element exists.'"
+        "explanation": "This is the entry point of the Artemis frontend. Every page — /chains, /chart-builder, /asset/ethereum — passes through this file. The nested providers are like layers of a financial institution: PostHog (auditing), Stytch (security), Auth (identity), Settings (configuration), Theme (branding), UI (interface), AssetMetrics (data). Each layer wraps the next, and the actual page content renders at the innermost level. If authentication fails at layer 3, the inner layers never execute."
       },
       "analogy": {
-        "financeConcept": "Market open bell: Exchange opens -> Trading systems boot -> Orders start flowing -> Prices update",
-        "techConcept": "App boot: index.html loads -> main.tsx runs -> App renders -> Components mount -> APIs fetch data",
-        "explanation": "Both follow a sequential initialization process. The exchange doesn't start matching orders before systems are online. Your app doesn't fetch stock prices before React has mounted. Understanding the boot sequence helps you debug 'why isn't my data loading?' — the same way understanding market microstructure helps you debug 'why didn't my order fill?'"
+        "financeConcept": "Market open bell: Exchange opens -> Security checks -> Trading systems boot -> Orders start flowing -> Prices update",
+        "techConcept": "App boot: _app.tsx loads -> Auth initializes -> Theme applies -> Providers mount -> Page renders -> APIs fetch data",
+        "explanation": "Both follow a sequential initialization process. The exchange doesn't start matching orders before security checks complete. The Artemis frontend doesn't fetch chart data before authentication is verified. Understanding the boot sequence helps you debug 'why isn't my data loading?' — the same way understanding market microstructure helps you debug 'why didn't my order fill?'"
       },
-      "reflection": "Trace the full boot sequence of your DCF calculator: index.html -> main.tsx -> App.tsx -> useArtemisPrice -> fetch('/api/artemis/...'). At which step does data first start loading? At which step does the user first see something on screen? These two steps are different — why?"
+      "reflection": "The Artemis frontend's _app.tsx nests 8+ providers before reaching the actual page content. Trace the sequence: PostHog -> Cache -> Stytch -> Auth -> Settings -> Theme -> UI -> AssetMetrics -> Page. At which layer does authentication happen? What would happen if you moved AssetMetricsProvider outside of AuthProvider? Think about dependency order."
     },
     {
       "id": "4.6",
       "title": "Environment Variables: The Vault for Secrets",
       "content": "Every financial firm has a vault — physical or digital — where they store sensitive credentials: trading passwords, API keys for data vendors, encryption keys for client data. You'd never write these on a sticky note on your monitor.\n\nIn software, **environment variables** are the vault. They store sensitive configuration — API keys, database passwords, secret tokens — outside your code. The code reads them at runtime, but they're never committed to Git. If someone clones your repository, they get the code but NOT your secrets.",
       "personalExample": {
-        "repoName": "artemis-dcf-calculator",
-        "filePath": ".env.example",
+        "repoName": "artemis-frontend",
+        "filePath": ".env.template",
         "language": "text",
-        "codeSnippet": "# Financial Modeling Prep API Key (free tier: 250 calls/day)\n# Get one at: https://financialmodelingprep.com/developer/docs/\nFMP_API_KEY=your_fmp_api_key_here",
+        "codeSnippet": "NODE_ENV=development\nFREE_CSV_DOWNLOADS=true\n\n# LOCAL BACKEND ----\nNEXT_PUBLIC_API_URL=http://127.0.0.1:8000\nNEXT_PUBLIC_FASTAPI_URL=http://127.0.0.1:8001\nNEXT_PUBLIC_ENCRYPTED_TOKEN_SEED=snxr_frperg\n\n# PRODUCTION BACKEND ----\n# NEXT_PUBLIC_API_URL=https://api.artemisxyz.com\n# NEXT_PUBLIC_FASTAPI_URL=https://data-svc.artemisxyz.com\n\n# MUI ----\nNEXT_PUBLIC_MUI_X_LICENSE_PRO_KEY=\n\n# STYTCH ----\nNEXT_PUBLIC_STYTCH_PUBLIC_TOKEN=\n\n# Cloudinary ---\nNEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=\nNEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=\n\n# Posthog\nNEXT_PUBLIC_POSTHOG_KEY=\nNEXT_PUBLIC_POSTHOG_HOST=",
         "annotations": {
-          "1": "Comment explaining what this key is for and where to get one",
-          "2": "Link to the API documentation — helpful for new team members",
-          "3": "KEY=value format. The actual .env file would have the real key instead of 'your_fmp_api_key_here'"
+          "1": "NODE_ENV=development — tells the app it's running locally, not in production",
+          "4": "Section headers with # comments organize env vars by service — like sections in a vault",
+          "5": "NEXT_PUBLIC_API_URL points to the Django backend. Locally it's 127.0.0.1 (your machine).",
+          "6": "NEXT_PUBLIC_FASTAPI_URL points to the FastAPI data service — a separate backend.",
+          "9": "Commented-out production URLs shown for reference — you'd uncomment these to test against prod.",
+          "13": "MUI license key — Material-UI Pro features require a paid license stored here.",
+          "16": "Stytch authentication token — needed for the login system to work.",
+          "18": "Cloudinary — image hosting service. Cloud name and upload preset for asset thumbnails.",
+          "22": "PostHog — analytics platform. Key and host URL for tracking user behavior."
         },
-        "explanation": "The .env.example file is a template — it shows what environment variables the project needs WITHOUT revealing actual values. When you clone the project, you copy this to .env and fill in your own keys. The real .env file is in .gitignore so it never gets committed."
+        "explanation": "The Artemis frontend's .env.template reveals the full set of external services the app connects to: two backend APIs (Django + FastAPI), authentication (Stytch), UI components (MUI license), image hosting (Cloudinary), and analytics (PostHog). The NEXT_PUBLIC_ prefix is a Next.js convention meaning 'this variable is safe to expose to the browser.' Variables without that prefix stay server-side only. New team members copy this template to .env.local and fill in their own keys."
       },
       "artemisExample": {
-        "repoName": "artemis-dcf-calculator",
-        "filePath": "api/artemis/[...path].ts",
-        "language": "TypeScript",
-        "codeSnippet": "import type { VercelRequest, VercelResponse } from '@vercel/node';\n\nconst ARTEMIS_BASE_URL = 'https://data-svc.artemisxyz.com';\n\nexport default async function handler(req: VercelRequest, res: VercelResponse) {\n  const apiKey = process.env.ARTEMIS_API_KEY;\n  if (!apiKey) {\n    return res.status(500).json({ error: 'ARTEMIS_API_KEY not configured' });\n  }\n\n  const proxyPath = (req.query.proxyPath as string) || '';\n  const searchParams = new URLSearchParams();\n  searchParams.set('APIKey', apiKey);\n\n  const fullUrl = `${ARTEMIS_BASE_URL}/${proxyPath}?${searchParams.toString()}`;\n\n  const response = await fetch(fullUrl, {\n    method: 'GET',\n    headers: { 'Accept': 'application/json' },\n  });\n\n  const data = await response.json();\n  return res.status(200).json(data);\n}",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/settings_prod.py",
+        "language": "python",
+        "codeSnippet": "import os\n\nimport dj_database_url\nimport sentry_sdk\nfrom sentry_sdk.integrations.django import DjangoIntegration\n\nfrom .settings import *  # noqa\n\nDEBUG = False\nSECRET_KEY = os.environ[\"SECRET_KEY\"]\n\nALLOWED_HOSTS = [\n    \"api.artemisxyz.com\",\n]\nCORS_ALLOWED_ORIGINS = [\n    \"https://app.artemisanalytics.com\",\n    \"https://app.artemis.xyz\",\n]\n\nDATABASES = {\n    \"default\": dj_database_url.config(\n        env=\"DATABASE_CONNECTION_POOL_URL\", conn_max_age=600, ssl_require=True\n    ),\n    \"replica_1\": dj_database_url.config(\n        env=\"GOLD_DATABASE_CONNECTION_POOL_URL\", conn_max_age=600, ssl_require=True\n    ),\n}\n\ndatadog_config = {\n    \"api_key\": os.environ[\"DD_API_KEY\"],\n    \"app_key\": os.environ[\"DD_APP_KEY\"],\n}",
         "annotations": {
-          "6": "process.env.ARTEMIS_API_KEY reads the secret from the environment — never hardcoded!",
-          "7": "If the key isn't set, fail immediately with a clear error message",
-          "8": "HTTP 500 = 'server error'. This tells the frontend something is wrong server-side.",
-          "13": "The API key is injected into the outgoing request as a query parameter",
-          "15": "The full URL is built dynamically: base URL + path + API key. The key stays server-side."
+          "1": "import os — Python's standard library for reading environment variables",
+          "7": "from .settings import * — inherits base settings, then overrides for production",
+          "9": "DEBUG = False — production NEVER runs in debug mode. Security critical.",
+          "10": "os.environ[\"SECRET_KEY\"] reads the Django secret key from the environment — never hardcoded!",
+          "12": "ALLOWED_HOSTS restricts which domains can access this API — only api.artemisxyz.com",
+          "15": "CORS_ALLOWED_ORIGINS — only the official Artemis frontend domains can make requests",
+          "20": "Database URLs are read from env vars — DATABASE_CONNECTION_POOL_URL and GOLD_DATABASE_CONNECTION_POOL_URL",
+          "29": "Datadog monitoring keys — os.environ[] will CRASH if the key isn't set. Fail-fast security."
         },
-        "explanation": "This serverless function is a proxy — it sits between your frontend and the Artemis API. The frontend sends requests to /api/artemis/..., this function reads the API key from the environment (process.env), attaches it to the request, and forwards it to Artemis. The key never reaches the browser. This is the standard pattern for protecting API secrets in frontend applications."
+        "explanation": "The Artemis backend's production settings read EVERYTHING sensitive from environment variables: the Django secret key, database connection strings, and Datadog monitoring credentials. Notice os.environ[\"SECRET_KEY\"] uses bracket notation — this will throw an error if the variable isn't set, which is intentional. In production, you'd rather crash on startup than run without security. These variables are set in Heroku's dashboard, not in any file that touches Git."
       },
       "analogy": {
         "financeConcept": "Trading password stored in a vault. Traders authenticate to start, but the password is never displayed on screens.",
-        "techConcept": "API key stored in process.env. Server reads it to authenticate, but it's never sent to the browser.",
-        "explanation": "Both keep secrets out of public view. Your .env file is the vault. The .gitignore entry is the access policy (don't share it). The serverless proxy is the secure authentication channel — like a trader using a secure terminal rather than shouting orders across the floor."
+        "techConcept": "API key stored in os.environ / process.env. Server reads it to authenticate, but it's never committed to Git.",
+        "explanation": "Both keep secrets out of public view. The .env file is the vault. The .gitignore entry is the access policy (don't share it). The NEXT_PUBLIC_ prefix is like classification levels — some credentials are 'public-facing' (browser-safe tokens), while others are 'confidential' (database passwords that only the server sees)."
       },
-      "deepDive": "### Where Do Env Vars Actually Live?\n\n- **Local development**: In a `.env` file at the project root (read by Vite automatically)\n- **Production (Vercel)**: Set in the Vercel dashboard under Project Settings > Environment Variables\n- **Production (Heroku)**: Set via `heroku config:set KEY=value`\n- **CI/CD (GitHub Actions)**: Set as repository secrets\n\nThe key principle: env vars are set *outside* your code, per environment. Your local `.env` has your personal test key. Production has the company's production key. Same code, different secrets. This is why `.env` is in `.gitignore` — each environment manages its own secrets independently.",
-      "reflection": "Why is it critical that API keys never appear in frontend JavaScript code? Think about what happens when someone opens browser DevTools (F12) on your deployed DCF calculator — they can see all JavaScript code. How does the serverless proxy pattern in api/artemis/[...path].ts solve this?"
+      "deepDive": "### Where Do Env Vars Actually Live?\n\n- **Local development**: In a `.env.local` file at the project root (copied from `.env.template`)\n- **Production (Vercel)**: Set in the Vercel dashboard under Project Settings > Environment Variables\n- **Production (Heroku)**: Set via `heroku config:set KEY=value` or the Heroku dashboard\n- **CI/CD (GitHub Actions)**: Set as repository secrets\n\nThe key principle: env vars are set *outside* your code, per environment. Your local `.env.local` has test keys pointing to localhost. Production has the real Artemis API keys. Same code, different secrets. This is why `.env` files are in `.gitignore` — each environment manages its own secrets independently.\n\n### The NEXT_PUBLIC_ Convention\n\nIn Next.js, variables prefixed with `NEXT_PUBLIC_` are bundled into the client-side JavaScript and visible in the browser. Variables WITHOUT this prefix are only available server-side. This is a critical security boundary: `NEXT_PUBLIC_STYTCH_PUBLIC_TOKEN` is designed to be public (it identifies the app), but a database password should NEVER have the NEXT_PUBLIC_ prefix.",
+      "reflection": "The Artemis backend uses os.environ[\"SECRET_KEY\"] (bracket notation) while the frontend uses process.env.NEXT_PUBLIC_STYTCH_PUBLIC_TOKEN. The backend crashes if the variable is missing; the frontend might return undefined. Why is fail-fast behavior more appropriate for a server handling API requests? What about a frontend app loading in a user's browser?"
     },
     {
       "id": "4.7",
       "title": ".gitignore: What Never Gets Committed",
       "content": "When a company prepares documents for an IPO roadshow, there are materials that go to investors and materials that stay internal — draft financial models, partner-specific terms, legal opinions. The roadshow deck is public; the supporting work stays in the back office.\n\n`.gitignore` is the file that separates public from private in your codebase. It tells Git: 'these files exist on my machine, but NEVER include them in the repository.' This protects secrets, avoids bloat, and keeps the repository clean.",
       "personalExample": {
-        "repoName": "artemis-dcf-calculator",
+        "repoName": "artemis-frontend",
         "filePath": ".gitignore",
         "language": "text",
-        "codeSnippet": "# Logs\nlogs\n*.log\nnpm-debug.log*\n\nnode_modules\ndist\ndist-ssr\n*.local\n\n# Editor directories and files\n.vscode/*\n!.vscode/extensions.json\n.idea\n.DS_Store\n\n# Environment\n.env\n.env.local\n.env.*.local\n\n# Vercel\n.vercel",
+        "codeSnippet": "# dependencies\n/node_modules\n/.pnp\n.pnp.js\n\n# testing\n/coverage\n\n# next.js\n/.next/\n/out/\n\n# production\n/build\n/storybook-static\n\n# misc\n.DS_Store\n/.vscode\n*.pem\n\n# debug\nnpm-debug.log*\n.pnpm-debug.log*\n\n# local env files\n.env\n.env*.local\n\n# vercel\n.vercel\n\n# typescript\n*.tsbuildinfo\nnext-env.d.ts\n\n.idea/\n\n# Playwright\n/test-results/\n/playwright-report/\n/playwright/.cache/\n/playwright/.auth/",
         "annotations": {
-          "1": "Comments start with # — explaining WHY each section exists",
-          "3": "*.log means 'any file ending in .log'. The * is a wildcard.",
-          "6": "node_modules/ contains thousands of dependency files — downloaded via npm install, never committed",
-          "7": "dist/ is the compiled production build. Generated by 'npm run build', never committed.",
-          "12": ".vscode/* ignores VS Code settings — these are personal editor preferences",
-          "13": "!.vscode/extensions.json — the ! means 'EXCEPT this file'. Recommended extensions ARE shared.",
-          "17": ".env — your secret API keys. THE most critical .gitignore entry.",
-          "18": ".env.local — local overrides. Also secret.",
-          "22": ".vercel — Vercel's local cache. Machine-specific, not shareable."
+          "1": "Comments with # explain WHY each section exists — organized by category",
+          "2": "node_modules/ contains thousands of dependency files — downloaded via npm install, never committed",
+          "9": ".next/ is the compiled build output from Next.js. Regenerated every build.",
+          "13": "/build and /storybook-static are production build outputs — generated, never committed",
+          "17": ".DS_Store is a macOS file that tracks folder settings — irrelevant to code",
+          "18": ".vscode/ holds VS Code editor settings — personal preferences, not shared",
+          "19": "*.pem — SSL certificate files. These are cryptographic secrets.",
+          "25": ".env — the actual environment variables with real secrets. THE most critical .gitignore entry.",
+          "26": ".env*.local — any local environment overrides. Also secret.",
+          "29": ".vercel — Vercel's local deployment cache. Machine-specific.",
+          "36": "Playwright test artifacts — screenshots, reports, auth tokens from automated testing"
         },
-        "explanation": "Your .gitignore has four categories: logs (noise), generated files (node_modules, dist), editor settings (personal), and secrets (.env). The ! prefix for extensions.json is clever — it makes an exception within a broader ignore rule. Think of .gitignore as a classification policy: what's public (committed), what's confidential (ignored)."
+        "explanation": "The Artemis frontend's .gitignore has six categories: dependencies (node_modules), build outputs (.next, build), editor settings (.vscode, .idea), secrets (.env, *.pem), debug logs, and test artifacts (playwright reports). Notice that /storybook-static is ignored — Storybook builds a static site for browsing components, but that output is regenerated from source. The pattern is consistent: anything generated, personal, or secret stays out of Git."
       },
       "analogy": {
         "financeConcept": "Document classification for an IPO: Public (roadshow deck), Confidential (term sheets, legal opinions), Generated (computed models refreshed daily)",
-        "techConcept": ".gitignore: Secret (.env), Generated (node_modules, dist), Personal (.vscode, .DS_Store)",
+        "techConcept": ".gitignore: Secret (.env, *.pem), Generated (node_modules, .next, build), Personal (.vscode, .DS_Store)",
         "explanation": "Both separate shareable from non-shareable content. node_modules is like a computed model — it's regenerated from a recipe (package.json). .env is like a private key — it's unique per person/environment. .DS_Store is like personal bookmarks — irrelevant to others."
       },
       "reflection": "What would happen if you accidentally committed your .env file with a real API key? Think about the sequence: you push to GitHub, the key is now in the repo's history, anyone with access can see it. Even if you delete the file in a new commit, the key is still in Git history. What would you do to recover from this mistake?"
@@ -261,56 +295,59 @@
       "title": "Git: Version Control as an Audit Trail",
       "content": "In finance, every trade has an audit trail — who initiated it, when, what changed, and why. Regulations require this. If a regulator asks 'why did you execute this trade on March 15?', you can trace back through the records.\n\n**Git** is the audit trail for code. Every change (called a 'commit') records what changed, who changed it, when, and a message explaining why. You can travel back to any point in your project's history, compare versions, and understand how the code evolved.\n\nGit also enables **branching** — creating parallel versions of your code to work on features without affecting the main version. Think of it like running a paper portfolio alongside your live portfolio to test strategies without risking capital.",
       "personalExample": {
-        "repoName": "artemis-dcf-calculator",
-        "filePath": "(conceptual)",
+        "repoName": "artemis-frontend",
+        "filePath": "(git workflow)",
         "language": "bash",
-        "codeSnippet": "# Check what files you've changed\n$ git status\n  modified:   src/lib/dcf.ts\n  modified:   src/components/SensitivityMatrix.tsx\n  new file:   src/hooks/useArtemisFinancials.ts\n\n# See the exact changes (like a diff report)\n$ git diff src/lib/dcf.ts\n  - const terminalValue = lastFCF / (discountRate - terminalGrowthRate);\n  + const terminalValue = (lastFCF * (1 + terminalGrowthRate)) / (discountRate - terminalGrowthRate);\n\n# Save a snapshot with a message\n$ git commit -m \"fix: include growth in terminal value numerator (Gordon Growth Model)\"\n\n# Create a branch to experiment safely\n$ git checkout -b feature/sensitivity-matrix\n\n# Merge your experiment into main when it works\n$ git checkout main\n$ git merge feature/sensitivity-matrix",
+        "codeSnippet": "# Check what files you've changed\n$ git status\n  modified:   src/containers/ChartBuilder/ChartBuilder.tsx\n  modified:   src/types/charts.ts\n  new file:   src/hooks/useChartExport.ts\n\n# See the exact changes (like a diff report)\n$ git diff src/types/charts.ts\n  - series_metadata: SeriesMetadata[]\n  + series_metadata: SeriesMetadata[]\n  + separateRequests?: boolean\n\n# Save a snapshot with a message\n$ git commit -m \"ART-7111: add separate requests option to chart config\"\n\n# View recent commit history\n$ git log --oneline -5\n  d86b5ab ART-7111: Playwright Chart Builder (#2887)\n  a3f29c1 ART-7090: fix metric dropdown grouping (#2885)\n  b12e4f7 ART-7088: add stablecoin studio dimension types (#2883)\n  e9d1a23 ART-7075: chart builder performance optimization (#2880)\n  f4c8b91 ART-7062: update asset metadata caching (#2878)\n\n# Create a branch to experiment safely\n$ git checkout -b feature/ART-7111-chart-builder\n\n# Merge your experiment into main when it works\n$ git checkout main\n$ git merge feature/ART-7111-chart-builder",
         "annotations": {
           "1": "git status shows what's changed since the last commit — like a daily P&L report",
-          "3": "modified means an existing file changed. You can see exactly what's different.",
-          "5": "new file means this file was just created — it didn't exist in the last commit.",
-          "8": "git diff shows line-by-line changes. The - line is the old code, + is the new code.",
-          "9": "The old formula was missing (1 + terminalGrowthRate) in the numerator — a bug!",
-          "10": "The fix adds the growth factor. Git makes this change visible and reviewable.",
-          "13": "git commit saves a snapshot. The -m message explains WHY the change was made.",
-          "16": "Branches let you work on features without breaking main. Like a paper portfolio.",
-          "19": "git merge brings the branch's changes into main — like going live with a tested strategy."
+          "3": "modified means an existing file changed. ChartBuilder.tsx is the chart building UI.",
+          "5": "new file means useChartExport.ts was just created — it didn't exist before.",
+          "8": "git diff shows line-by-line changes. The - line is old code, + is new code.",
+          "11": "A new optional field 'separateRequests' was added to the chart configuration.",
+          "14": "Commit messages follow a pattern: ticket number (ART-7111) + description. This links code to Jira.",
+          "17": "Real Artemis commit history — each commit references a Jira ticket (ART-XXXX) and PR number.",
+          "18": "ART-7090: fix metric dropdown — a bug fix. ART-7088: add stablecoin dimension — a feature.",
+          "24": "Branches are named with the ticket number — feature/ART-7111-chart-builder.",
+          "27": "git merge brings the branch's changes into main — like going live with a tested strategy."
         },
-        "explanation": "Every commit in your DCF calculator's history tells a story: 'Added sensitivity matrix', 'Fixed terminal value calculation', 'Switched from FMP to Artemis API'. You can trace the evolution of your project like reading a changelog. Branches let you experiment safely — if the sensitivity matrix breaks everything, main is untouched."
+        "explanation": "Every commit in the Artemis frontend's history tells a story: 'ART-7111: Playwright Chart Builder', 'ART-7090: fix metric dropdown grouping'. The team uses a convention of prefixing commits with Jira ticket numbers (ART-XXXX) and including pull request numbers (#2887). This creates a complete audit trail — from Jira ticket (why the work was needed) to PR (the code review) to commit (the exact changes). Branches isolate work so the chart builder changes don't break the stablecoin studio feature being built in parallel."
       },
       "analogy": {
         "financeConcept": "Trade audit trail: timestamp, trader, instrument, action, reason. Plus paper trading (branches) before going live (merge).",
         "techConcept": "Git commit: timestamp, author, files changed, commit message. Plus feature branches before merging to main.",
-        "explanation": "Both create immutable records of every change. A regulator can ask 'what changed on March 15?' and you can answer precisely. A tech lead can ask 'what changed in the DCF formula?' and see the exact diff. Branches are paper trading — experiment without risk, merge when confident."
+        "explanation": "Both create immutable records of every change. A regulator can ask 'what changed on March 15?' and you can answer precisely. A tech lead can ask 'what changed in the chart config?' and see the exact diff. Branches are paper trading — experiment without risk, merge when confident."
       },
-      "deepDive": "### Essential Git Commands\n\n| Command | Finance Analogy | What It Does |\n|---------|----------------|---------------|\n| `git status` | Daily P&L | Shows what changed since last commit |\n| `git diff` | Trade reconciliation | Shows exact line-by-line changes |\n| `git add` | Stage an order | Mark files for the next commit |\n| `git commit` | Execute the trade | Save a permanent snapshot |\n| `git log` | Audit trail | See history of all commits |\n| `git branch` | Paper portfolio | Create isolated workspace |\n| `git merge` | Go live | Bring branch changes into main |\n| `git push` | Report to compliance | Send commits to the remote server |\n| `git pull` | Market data refresh | Get latest changes from the team |\n\nThe key mental model: **working directory** (your desk) -> **staging area** (order queue) -> **commit** (executed trade) -> **push** (sent to the exchange).",
-      "reflection": "Imagine you're working on the DCF calculator and you want to try switching from a two-phase growth model to a three-phase model. How would you use Git branches to experiment safely? What would your branch name be? When would you merge back to main?"
+      "deepDive": "### Essential Git Commands\n\n| Command | Finance Analogy | What It Does |\n|---------|----------------|---------------|\n| `git status` | Daily P&L | Shows what changed since last commit |\n| `git diff` | Trade reconciliation | Shows exact line-by-line changes |\n| `git add` | Stage an order | Mark files for the next commit |\n| `git commit` | Execute the trade | Save a permanent snapshot |\n| `git log` | Audit trail | See history of all commits |\n| `git branch` | Paper portfolio | Create isolated workspace |\n| `git merge` | Go live | Bring branch changes into main |\n| `git push` | Report to compliance | Send commits to the remote server |\n| `git pull` | Market data refresh | Get latest changes from the team |\n\nThe key mental model: **working directory** (your desk) -> **staging area** (order queue) -> **commit** (executed trade) -> **push** (sent to the exchange).\n\n### Commit Message Conventions at Artemis\n\nArtemis uses a structured format: `ART-XXXX: description (#PR_number)`. This links every code change back to a Jira ticket (the business requirement) and a pull request (the code review). It's like having every trade tagged with the portfolio manager's order ticket and the compliance approval number.",
+      "reflection": "Look at the Artemis commit history: each commit has a Jira ticket number (ART-7111), a description, and a PR number (#2887). Why do you think the team enforces this convention? Think about what happens 6 months later when someone needs to understand why a particular change was made — how would they trace back from the code to the business requirement?"
     }
   ],
   "quiz": [
     {
+      "type": "multiple-choice",
       "id": 1,
-      "question": "In the DCF calculator project, what is the role of the src/ directory?",
+      "question": "In the Artemis frontend project, what is the role of the src/ directory?",
       "options": [
         "It stores the compiled production build ready for deployment",
-        "It contains all frontend source code — components, hooks, business logic, and types",
+        "It contains all frontend source code — pages, containers, components, hooks, types, and more",
         "It holds the secret API keys and configuration files",
-        "It contains the serverless proxy functions that run on Vercel"
+        "It contains static assets like images and fonts"
       ],
       "correctAnswer": 1,
-      "explanation": "The src/ directory contains all of your application's source code, organized into subdirectories by responsibility: components/ (UI), hooks/ (data fetching), lib/ (business logic like the DCF engine), and types/ (TypeScript interfaces). The compiled build goes in dist/, secrets go in .env, and serverless functions go in api/.",
+      "explanation": "The src/ directory contains all of the application's source code, organized into subdirectories by responsibility: pages/ (routing), containers/ (business logic), components/ (UI), hooks/ (data fetching), contexts/ (state management), and types/ (TypeScript interfaces). The compiled build goes in .next/, secrets go in .env, and static assets go in public/.",
       "explanationsPerOption": [
-        "The compiled build goes in dist/ (created by 'npm run build'). src/ is the source code that gets compiled.",
-        "Correct! src/ is where all your frontend code lives — organized into components, hooks, lib, and types subdirectories.",
+        "The compiled build goes in .next/ (created by 'npm run build'). src/ is the source code that gets compiled.",
+        "Correct! src/ is where all frontend code lives — organized into pages, containers, components, hooks, contexts, types, and more.",
         "Secret keys go in .env files, which are gitignored. src/ contains code, not configuration secrets.",
-        "Serverless proxy functions live in the api/ directory at the project root, not in src/."
+        "Static assets like favicon and fonts live in the public/ directory at the project root, not in src/."
       ],
       "difficulty": "easy",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 2,
-      "question": "In the DCF calculator's package.json, what is the difference between 'dependencies' and 'devDependencies'?",
+      "question": "In the Artemis frontend's package.json, what is the difference between 'dependencies' and 'devDependencies'?",
       "options": [
         "dependencies are free; devDependencies cost money",
         "dependencies ship to users at runtime; devDependencies are tools used only during development",
@@ -318,30 +355,31 @@
         "There is no real difference; they're organized separately for convenience"
       ],
       "correctAnswer": 1,
-      "explanation": "dependencies (react, react-dom, swr) are packages your app needs to run in the browser. devDependencies (typescript, vite, tailwindcss, eslint) are tools that help you during development — type checking, bundling, styling, linting — but never ship to end users.",
+      "explanation": "dependencies (react, next, highcharts, swr) are packages the app needs to run in the browser. devDependencies (typescript, jest, playwright, prettier) are tools that help engineers during development — type checking, testing, formatting — but never ship to end users.",
       "explanationsPerOption": [
         "Both are typically open-source and free. The distinction is about when they're needed, not cost.",
-        "Correct! Dependencies are the runtime counterparties. DevDependencies are development tools. When Vercel builds your app, devDependencies help compile it, but only dependencies end up in the user's browser.",
-        "Both are required for their respective purposes. You can't develop without devDependencies (no TypeScript, no bundler).",
+        "Correct! Dependencies are the runtime counterparties. DevDependencies are development tools. When Vercel builds the app, devDependencies help compile it, but only dependencies end up in the user's browser.",
+        "Both are required for their respective purposes. You can't develop without devDependencies (no TypeScript, no test runner).",
         "There IS a meaningful difference. npm only installs dependencies (not devDependencies) in production mode, reducing bundle size."
       ],
       "difficulty": "easy",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 3,
-      "question": "What does the ^ symbol mean in \"react\": \"^19.2.0\" in package.json?",
+      "question": "What does the ^ symbol mean in \"react\": \"^18.3.1\" in the Artemis frontend's package.json?",
       "options": [
-        "Install exactly version 19.2.0 and nothing else",
-        "Install any version compatible with 19.x (19.2.0 or higher, but not 20.0.0)",
+        "Install exactly version 18.3.1 and nothing else",
+        "Install any version compatible with 18.x (18.3.1 or higher, but not 19.0.0)",
         "Install the latest version available, regardless of major version",
         "The ^ means the package is deprecated and will be removed"
       ],
       "correctAnswer": 1,
-      "explanation": "The ^ (caret) means 'compatible with this major version.' ^19.2.0 allows any 19.x version >= 19.2.0 (like 19.3.0 or 19.9.1), but blocks major version bumps (20.0.0) which may contain breaking changes. This balances getting bug fixes with stability.",
+      "explanation": "The ^ (caret) means 'compatible with this major version.' ^18.3.1 allows any 18.x version >= 18.3.1 (like 18.3.2 or 18.4.0), but blocks major version bumps (19.0.0) which may contain breaking changes. This balances getting bug fixes with stability.",
       "explanationsPerOption": [
-        "That would be == in Python or no prefix in npm. The ^ specifically allows minor and patch updates.",
-        "Correct! The ^ allows any 19.x version at or above 19.2.0. Major version bumps (20.x) are blocked because they may break your code.",
+        "That would be == in Python or no prefix in npm (like Next.js at 14.2.35). The ^ specifically allows minor and patch updates.",
+        "Correct! The ^ allows any 18.x version at or above 18.3.1. Major version bumps (19.x) are blocked because they may break code.",
         "That's dangerous — major versions can contain breaking changes. The ^ limits updates to the same major version.",
         "The ^ is a version range specifier, not a deprecation marker. Deprecation is handled differently."
       ],
@@ -349,29 +387,31 @@
       "source": "conceptual"
     },
     {
+      "type": "multiple-choice",
       "id": 4,
-      "question": "In the DCF calculator's App.tsx, what does the ./ prefix mean in import paths like './hooks/useArtemisPrice'?",
+      "question": "In the Artemis backend's v2.py, what does the dotted path in 'from artemis.core.models import Chart' mean?",
       "options": [
         "It means the file is deprecated and will be removed",
         "It means 'look in node_modules for this package'",
-        "It means 'look relative to the current file' — a local project file, not an external package",
+        "It means 'navigate the project's module hierarchy' — artemis/core/models.py, not an external package",
         "It means the import is optional and won't cause an error if missing"
       ],
       "correctAnswer": 2,
-      "explanation": "The ./ prefix means 'start from the current file's directory and navigate from there.' import from './hooks/useArtemisPrice' looks for src/hooks/useArtemisPrice.ts (relative to App.tsx in src/). Without ./ (like 'react'), the system looks in node_modules/.",
+      "explanation": "In Python, dotted paths like artemis.core.models map to the project's directory structure: artemis/core/models.py. This is how Python imports work — dots are directory separators. External packages like 'pandas' or 'django' have no leading project prefix. The dot notation tells Python exactly where to find the code within the project hierarchy.",
       "explanationsPerOption": [
-        "The ./ prefix is a path notation, not a deprecation marker.",
-        "No prefix (like 'react' or 'swr') means look in node_modules. The ./ means look locally.",
-        "Correct! ./ means 'start from this file's directory'. It's how you import your own project files versus external packages from npm.",
-        "All imports are required by default. A missing import causes a build error. The ./ is about location, not optionality."
+        "Dotted paths are standard Python import notation, not a deprecation marker.",
+        "node_modules is a JavaScript concept. Python uses pip and site-packages for external dependencies.",
+        "Correct! artemis.core.models means 'go into the artemis folder, then core, then models.py'. It's the project's internal structure.",
+        "All imports are required by default. A missing import causes an ImportError at runtime."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 5,
-      "question": "Why does the serverless proxy read the API key from process.env.ARTEMIS_API_KEY instead of hardcoding it?",
-      "codeSnippet": "const apiKey = process.env.ARTEMIS_API_KEY;\nif (!apiKey) {\n  return res.status(500).json({ error: 'ARTEMIS_API_KEY not configured' });\n}",
+      "question": "Why does the Artemis backend read the secret key with os.environ[\"SECRET_KEY\"] instead of hardcoding it?",
+      "codeSnippet": "SECRET_KEY = os.environ[\"SECRET_KEY\"]\n\nDATABASES = {\n    \"default\": dj_database_url.config(\n        env=\"DATABASE_CONNECTION_POOL_URL\", conn_max_age=600\n    ),\n}",
       "options": [
         "It's faster to read from environment variables than from code",
         "Hardcoded keys would be visible in the source code on GitHub, exposing the secret to anyone",
@@ -379,17 +419,18 @@
         "It's a style preference with no security benefit"
       ],
       "correctAnswer": 1,
-      "explanation": "If you hardcoded the API key in the source file, anyone who can see the code (on GitHub, in browser DevTools, or in the build output) could steal the key. Environment variables are set outside the code — in Vercel's dashboard, in .env files that are gitignored — so the secret never appears in the repository.",
+      "explanation": "If the SECRET_KEY were hardcoded in settings_prod.py, anyone who can see the code on GitHub could steal it. Environment variables are set outside the code — in Heroku's dashboard, in .env files that are gitignored — so the secret never appears in the repository. The Artemis backend also reads database URLs from env vars for the same reason.",
       "explanationsPerOption": [
         "Performance has nothing to do with this choice. It's purely about security.",
-        "Correct! Source code is visible on GitHub (and potentially in browser bundles). Environment variables exist outside the codebase — in deployment dashboards, .env files that are gitignored — keeping secrets out of version control.",
+        "Correct! Source code is visible on GitHub. Environment variables exist outside the codebase — in deployment dashboards and gitignored .env files — keeping secrets out of version control.",
         "Environment variables aren't automatically encrypted. They're stored as plain text on the server. But they're not in the source code, which is the key security benefit.",
         "This is a critical security practice, not a style choice. Hardcoded secrets in public repos are one of the most common security vulnerabilities."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 6,
       "question": "In the Artemis backend's requirements.txt, what does the == in 'django==3.2.25' mean, and how does it differ from npm's ^?",
       "options": [
@@ -399,10 +440,10 @@
         "They're identical — just different syntax for the same behavior"
       ],
       "correctAnswer": 1,
-      "explanation": "Python's == pins an exact version — 3.2.25 and nothing else. npm's ^ allows flexible updates within the same major version (^19.2.0 accepts 19.3.0 but not 20.0.0). Python's approach is more conservative (stability for production), JavaScript's is more flexible (faster iteration during development).",
+      "explanation": "Python's == pins an exact version — 3.2.25 and nothing else. npm's ^ allows flexible updates within the same major version (^18.3.1 accepts 18.4.0 but not 19.0.0). Python's approach is more conservative (stability for production), JavaScript's is more flexible (faster iteration during development).",
       "explanationsPerOption": [
         "It's the opposite! == is exact, ^ is approximate (within the same major version).",
-        "Correct! == is strict pinning (no updates). ^ allows compatible updates (same major version). The Artemis backend uses == because production systems need predictable behavior; your DCF calculator uses ^ because it benefits from receiving bug fixes automatically.",
+        "Correct! == is strict pinning (no updates). ^ allows compatible updates (same major version). The Artemis backend uses == because production systems need predictable behavior; the frontend uses ^ because it benefits from receiving bug fixes automatically.",
         "Both can be used in either environment. The distinction is about version flexibility, not environment.",
         "They behave very differently. == installs exactly one version; ^ allows a range of compatible versions."
       ],
@@ -410,6 +451,7 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 7,
       "question": "What is the purpose of the dbt_project.yml file in the Artemis dbt project?",
       "options": [
@@ -430,49 +472,52 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 8,
-      "question": "In the .gitignore file, what does the pattern *.log mean?",
+      "question": "In the Artemis frontend's .gitignore file, what does the pattern *.pem mean?",
       "options": [
-        "Delete all log files from the computer",
-        "Ignore any file whose name ends in .log — Git won't track these files",
-        "Encrypt all log files before committing",
-        "Move log files to a separate branch"
+        "Delete all PEM certificate files from the computer",
+        "Ignore any file whose name ends in .pem — Git won't track these SSL certificate files",
+        "Encrypt all PEM files before committing",
+        "Move PEM files to a separate branch"
       ],
       "correctAnswer": 1,
-      "explanation": "The * is a wildcard meaning 'any characters.' So *.log matches error.log, debug.log, npm-debug.log — any file ending in .log. Git will pretend these files don't exist when tracking changes. They remain on your machine but are never included in commits.",
+      "explanation": "The * is a wildcard meaning 'any characters.' So *.pem matches server.pem, certificate.pem — any file ending in .pem. These are SSL certificate files containing cryptographic keys that must never be committed to Git. The files remain on your machine but are never included in commits.",
       "explanationsPerOption": [
         ".gitignore doesn't delete files — it only tells Git to ignore them. The files stay on your local machine.",
-        "Correct! * is a wildcard. *.log means 'any filename ending in .log'. Git will not track, stage, or commit these files.",
+        "Correct! * is a wildcard. *.pem means 'any filename ending in .pem'. Git will not track, stage, or commit these files. PEM files contain cryptographic secrets.",
         ".gitignore has nothing to do with encryption. It simply excludes files from version control.",
         ".gitignore doesn't move files between branches. It tells Git to pretend certain files don't exist."
       ],
       "difficulty": "easy",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 9,
-      "question": "Looking at the DCF calculator's import statements, what's the difference between 'import Header from ...' and 'import { useDCFCalculation } from ...'?",
-      "codeSnippet": "import Header from './components/Header';\nimport { useDCFCalculation, useSensitivityMatrix } from './hooks/useDCFCalculation';",
+      "question": "Looking at the Artemis frontend's _app.tsx imports, what's the difference between 'import { AuthProvider } from \"contexts/AuthContext\"' and 'import { StytchProvider } from \"@stytch/nextjs\"'?",
+      "codeSnippet": "import { StytchProvider } from '@stytch/nextjs'\nimport { AuthProvider } from 'contexts/AuthContext'",
       "options": [
-        "Header is imported from a TypeScript file; useDCFCalculation is from a JavaScript file",
-        "Header is a default export (one per file); useDCFCalculation is a named export (multiple per file)",
-        "Header is imported at compile time; useDCFCalculation is imported at runtime",
+        "StytchProvider is imported from a TypeScript file; AuthProvider is from a JavaScript file",
+        "StytchProvider is from an external npm package (node_modules); AuthProvider is from an internal project file (src/contexts/)",
+        "StytchProvider is imported at compile time; AuthProvider is imported at runtime",
         "There's no difference; both syntaxes do the same thing"
       ],
       "correctAnswer": 1,
-      "explanation": "A file can have one default export (imported without curly braces: Header) and many named exports (imported with curly braces: { useDCFCalculation, useSensitivityMatrix }). Components typically use default exports (one component per file), while utility files use named exports (multiple functions in one file).",
+      "explanation": "The @ prefix in '@stytch/nextjs' indicates a scoped npm package — it's downloaded from the npm registry and lives in node_modules. 'contexts/AuthContext' (no @, no ./) is an internal project file mapped to src/contexts/AuthContext via the project's import configuration. One is an external dependency; the other is Artemis's own code.",
       "explanationsPerOption": [
-        "The file extension doesn't determine import syntax. Both files are .ts/.tsx. The syntax depends on how the file exports its values.",
-        "Correct! Default exports are imported without braces (one per file). Named exports use braces and can have multiple per file. Components use default exports; utility modules use named exports.",
-        "All imports are resolved at build time (by Vite/bundler). There's no runtime import distinction here.",
-        "They are meaningfully different. Using the wrong syntax (e.g., braces for a default export) causes an error."
+        "The file extension doesn't determine import syntax. Both use TypeScript. The syntax depends on where the module lives.",
+        "Correct! @stytch/nextjs is an external package from npm (node_modules). contexts/AuthContext is an internal file in the src/ directory. The project's TypeScript config maps bare imports to src/.",
+        "All imports are resolved at build time by Next.js. There's no runtime import distinction here.",
+        "They are meaningfully different. One references an external package, the other references internal project code."
       ],
       "difficulty": "hard",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 10,
-      "question": "If a new team member clones the DCF calculator repo and runs 'npm run dev', what will happen?",
+      "question": "If a new team member clones the Artemis frontend repo and runs 'npm run dev', what will happen?",
       "options": [
         "The app will work perfectly — all dependencies and API keys are included in the repo",
         "The app will fail because node_modules/ doesn't exist yet — they need to run 'npm install' first",
@@ -480,14 +525,50 @@
         "The app will build but show no data because the .env file has the real API key"
       ],
       "correctAnswer": 1,
-      "explanation": "node_modules/ is in .gitignore, so it's not included when cloning. The new team member must run 'npm install' first (which reads package.json and downloads all dependencies), then create a .env file with their API key. Only then will 'npm run dev' work. This is the standard onboarding flow for any JavaScript project.",
+      "explanation": "node_modules/ is in .gitignore, so it's not included when cloning. The new team member must run 'npm install' first (which reads package.json and downloads all dependencies), then copy .env.template to .env.local and fill in their API keys. Only then will 'npm run dev' work. This is the standard onboarding flow for any JavaScript project.",
       "explanationsPerOption": [
-        "node_modules/ and .env are both gitignored. The clone includes source code and configuration, but not dependencies or secrets.",
-        "Correct! node_modules/ is gitignored, so 'npm run dev' (which runs 'vite') will fail because Vite isn't installed yet. The fix: run 'npm install' first to download all dependencies from package.json.",
+        "node_modules/ and .env files are both gitignored. The clone includes source code and configuration, but not dependencies or secrets.",
+        "Correct! node_modules/ is gitignored, so 'npm run dev' (which runs 'next dev') will fail because Next.js isn't installed yet. The fix: run 'npm install' first to download all dependencies from package.json.",
         "Git cloning copies all tracked files. It doesn't delete anything. The issue is that some files were never tracked (gitignored).",
         "This is partially correct — the .env issue is real — but the first failure would be the missing node_modules/, not the missing API key."
       ],
       "difficulty": "hard",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 11,
+      "question": "When you encounter an unfamiliar codebase for the first time, describe your strategy for understanding it. What would you look at first, second, and third? How would you build a mental model of how the system works?",
+      "modelAnswer": "A good strategy for reading an unfamiliar codebase starts at the highest level and zooms in: First, read the README and any documentation to understand the project purpose, tech stack, and how to run it. Second, examine the project structure — the folder layout reveals the architecture (e.g., src/pages suggests page-based routing, contexts/ suggests centralized state management, types/ suggests TypeScript with shared interfaces). Third, find the entry point (like _app.tsx, manage.py, or index.js) and trace the main flow — what happens when the app starts? From there, follow the data: where does user input go? What transforms it? Where does it end up? This is like reading a financial model: start with the assumptions tab, then trace through projections to outputs. Reading code is a skill that improves with practice — the patterns you recognize in one codebase transfer to the next.",
+      "hints": [
+        "Think about how you would read an unfamiliar financial model — where do you start?",
+        "Consider the difference between understanding the architecture (big picture) and understanding a specific function (detail)"
+      ],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 12,
+      "question": "Explain what type inference means in TypeScript. Why is it useful that TypeScript can often figure out types without you explicitly writing them?",
+      "modelAnswer": "Type inference is TypeScript's ability to automatically determine the type of a variable based on its value or context, without the programmer explicitly writing the type annotation. For example, if you write const price = 187.50, TypeScript infers that price is a number — you do not need to write const price: number = 187.50. This is useful for several reasons: it reduces boilerplate code (less typing for obvious cases), it keeps code readable (the value 187.50 clearly implies a number), and it still provides full type safety (TypeScript will error if you later try to use price as a string). The compiler is doing work for you — analyzing the right-hand side of assignments, return values of functions, and the context of expressions to determine types automatically. Think of it like a financial analyst who can infer the units of a number from context: if a cell is labeled \"Revenue ($ millions)\" and contains 4,500, you do not need to separately annotate that 4,500 is in millions of dollars — the context makes it obvious.",
+      "hints": [
+        "Think about const ticker = \"AAPL\" — what type would TypeScript infer?",
+        "Consider what would happen if TypeScript could NOT infer types — how much extra annotation would you need?"
+      ],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 13,
+      "question": "Describe a systematic approach to reviewing a pull request that changes code you are unfamiliar with. What patterns would you look for to assess code quality even without deep domain knowledge?",
+      "modelAnswer": "Even without deep domain knowledge, you can systematically review code quality by looking for universal patterns: First, check consistency — does the new code follow the same naming conventions, file structure, and patterns as the existing codebase? Inconsistency often signals problems. Second, look for clear intent — are variable and function names descriptive? Can you understand what each function does from its signature alone? Third, check error handling — does the code handle edge cases (null values, empty arrays, network failures)? Fourth, evaluate complexity — are there deeply nested if statements or overly long functions that could be simplified? Fifth, look at the test coverage — did the author add tests for the new functionality? Sixth, check for security basics — is user input validated? Are there hardcoded secrets? This approach works because code quality patterns are universal, just like financial analysis patterns (margin trends, revenue concentration, debt coverage) transfer across industries even when you do not know the specific company.",
+      "hints": [
+        "Think about what makes a financial report trustworthy even if you do not know the company well",
+        "Consider the difference between code that is correct and code that is maintainable"
+      ],
+      "difficulty": "medium",
       "source": "conceptual"
     }
   ]

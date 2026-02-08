@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { Highlight, themes } from "prism-react-renderer";
-import type { QuizQuestion } from "@/lib/types";
+import type { MultipleChoiceQuestion } from "@/lib/types";
 
 interface QuizCardProps {
-  question: QuizQuestion;
+  question: MultipleChoiceQuestion;
   questionNumber: number;
-  onAnswer: (correct: boolean) => void;
+  onAnswer: (correct: boolean, selectedOption: number) => void;
+  showExplanation?: boolean;
+  disabled?: boolean;
+  savedSelection?: number;
 }
 
 const DIFFICULTY_STYLES = {
@@ -20,15 +23,20 @@ export default function QuizCard({
   question,
   questionNumber,
   onAnswer,
+  showExplanation = false,
+  disabled = false,
+  savedSelection,
 }: QuizCardProps) {
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(savedSelection ?? null);
   const answered = selected !== null;
 
   const handleSelect = (index: number) => {
-    if (answered) return;
+    if (answered || disabled) return;
     setSelected(index);
-    onAnswer(index === question.correctAnswer);
+    onAnswer(index === question.correctAnswer, index);
   };
+
+  const shouldShowExplanation = answered || showExplanation;
 
   return (
     <div className="rounded-xl border border-border bg-bg-surface p-6 mb-6">
@@ -83,7 +91,7 @@ export default function QuizCard({
 
           let optionStyle =
             "border-border hover:border-border-light hover:bg-bg-elevated/50 text-text-primary";
-          if (answered) {
+          if (answered || showExplanation) {
             if (isCorrect) {
               optionStyle =
                 "border-accent-green/50 bg-accent-green/10 text-accent-green";
@@ -99,9 +107,9 @@ export default function QuizCard({
             <button
               key={i}
               onClick={() => handleSelect(i)}
-              disabled={answered}
+              disabled={answered || disabled}
               className={`w-full text-left px-4 py-3 rounded-lg border transition-all flex items-start gap-3 ${optionStyle}
-                ${!answered ? "cursor-pointer" : "cursor-default"}`}
+                ${!answered && !disabled ? "cursor-pointer" : "cursor-default"}`}
             >
               <span className="flex-shrink-0 w-6 h-6 rounded-full border border-current flex items-center justify-center text-xs font-mono mt-0.5">
                 {String.fromCharCode(65 + i)}
@@ -113,7 +121,7 @@ export default function QuizCard({
       </div>
 
       {/* Explanation */}
-      {answered && (
+      {shouldShowExplanation && (
         <div
           className={`mt-5 p-4 rounded-lg border ${
             selected === question.correctAnswer
@@ -127,7 +135,9 @@ export default function QuizCard({
               : "Not quite — here's why:"}
           </p>
           <p className="text-sm text-text-primary/80 leading-relaxed">
-            {question.explanationsPerOption?.[selected!] ?? question.explanation}
+            {selected !== null && question.explanationsPerOption?.[selected]
+              ? question.explanationsPerOption[selected]
+              : question.explanation}
           </p>
         </div>
       )}

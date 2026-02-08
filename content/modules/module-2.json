@@ -7,21 +7,21 @@
     {
       "id": "2.1",
       "title": "Databases: Where All the Numbers Live",
-      "content": "Every financial system you use -- Bloomberg, FactSet, your brokerage -- stores data in a **database**. A database is just an organized collection of data, usually stored in tables (rows and columns). If you can read a spreadsheet, you can read a database table.\n\nThere are two major families:\n- **Relational databases (SQL)** -- Data in tables with strict relationships. PostgreSQL, Snowflake, MySQL. Think of a perfectly structured Excel workbook where every sheet has defined column types and sheets reference each other.\n- **Non-relational databases (NoSQL)** -- Flexible formats like JSON documents or key-value pairs. MongoDB, Redis. Think of a folder full of differently-structured JSON files.\n\nAt Artemis, the production system uses **Snowflake** (a cloud data warehouse optimized for analytics) and **PostgreSQL** (a relational database for the backend application). Your DAT Monitor uses **JSON files** as a lightweight document store -- every company, holding, and transaction lives in `data.json`.\n\nThe key insight: databases are not mysterious. They're spreadsheets with superpowers -- indexing for fast lookups, constraints to prevent bad data, and SQL to query millions of rows in milliseconds.",
+      "content": "Every financial system you use -- Bloomberg, FactSet, your brokerage -- stores data in a **database**. A database is just an organized collection of data, usually stored in tables (rows and columns). If you can read a spreadsheet, you can read a database table.\n\nThere are two major families:\n- **Relational databases (SQL)** -- Data in tables with strict relationships. PostgreSQL, Snowflake, MySQL. Think of a perfectly structured Excel workbook where every sheet has defined column types and sheets reference each other.\n- **Non-relational databases (NoSQL)** -- Flexible formats like JSON documents or key-value pairs. MongoDB, Redis. Think of a folder full of differently-structured JSON files.\n\nArtemis uses **Snowflake** (a cloud data warehouse optimized for analytics) and **PostgreSQL** (a relational database for the backend application). The Asset table defines entity identity and relationships, while CoinGeckoMarkets stores cached market data from external providers. Two tables, two concerns -- a pattern called **separation of concerns** that keeps each table focused on one job.\n\nThe key insight: databases are not mysterious. They're spreadsheets with superpowers -- indexing for fast lookups, constraints to prevent bad data, and SQL to query millions of rows in milliseconds.",
       "personalExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "scraper/models.py",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/core/models.py",
         "language": "Python",
-        "codeSnippet": "@dataclass(frozen=True)\nclass Company:\n    \"\"\"Mirrors one entry in data.json's companies array.\"\"\"\n\n    ticker: str\n    name: str\n    tokens: int\n    last_update: str\n    change: int\n    notes: str = \"\"\n    cik: str = \"\"\n    ir_url: str = \"\"\n    alert_url: str = \"\"\n    alert_date: str = \"\"\n    alert_note: str = \"\"\n    manual_override: bool = False\n    transactions: tuple[Transaction, ...] = ()",
+        "codeSnippet": "class CoinGeckoMarkets(ReprMixin, models.Model):\n    coingecko_id = models.TextField(unique=True)\n    symbol = models.TextField(db_index=True)\n    current_price = models.DecimalField(max_digits=75, decimal_places=25, null=True)\n    market_cap = models.DecimalField(\n        max_digits=75, decimal_places=25, db_index=True, null=True\n    )\n    fully_diluted_valuation = models.DecimalField(\n        max_digits=75, decimal_places=25, null=True\n    )\n    total_volume = models.DecimalField(max_digits=75, decimal_places=25, null=True)\n    high_24h = models.DecimalField(max_digits=75, decimal_places=25, null=True)\n    low_24h = models.DecimalField(max_digits=75, decimal_places=25, null=True)\n    price_change_24h = models.DecimalField(max_digits=75, decimal_places=25, null=True)\n    price_change_percentage_24h = models.DecimalField(max_digits=75, decimal_places=25, null=True)\n    circulating_supply = models.DecimalField(max_digits=75, decimal_places=25, null=True)\n    total_supply = models.DecimalField(max_digits=75, decimal_places=25, null=True)\n    max_supply = models.DecimalField(max_digits=75, decimal_places=25, null=True)\n    ath = models.DecimalField(max_digits=75, decimal_places=25, null=True)\n    ath_change_percentage = models.DecimalField(max_digits=75, decimal_places=25, null=True)\n    ath_date = models.DateTimeField(null=True)\n    last_updated = models.DateTimeField(null=True)\n\n    repr_key_fields = [\"coingecko_id\"]",
         "annotations": {
-          "1": "@dataclass(frozen=True) makes this an immutable data container -- like a row in a database that can't be accidentally modified",
-          "2": "This docstring tells you exactly what this maps to: one entry in the companies array inside data.json",
-          "4": "ticker is the primary key -- the unique identifier for each company, like a stock ticker in Bloomberg",
-          "5": "name, tokens, last_update, change are required fields -- every company row MUST have these",
-          "10": "Optional fields (notes, cik, ir_url) have defaults -- like nullable columns in a database",
-          "16": "transactions is a nested relationship -- each company has zero or more transactions, like a foreign key relationship"
+          "1": "CoinGeckoMarkets stores cached market data from CoinGecko's API -- like a Bloomberg terminal's daily price sheet for every listed token",
+          "2": "coingecko_id is unique=True -- each token gets exactly one row. This is effectively the table's primary key.",
+          "3": "db_index=True on symbol creates a database index for fast lookups -- like having an alphabetical tab divider in a filing cabinet",
+          "4": "DecimalField(max_digits=75, decimal_places=25) handles extreme precision -- from meme coins at $0.0000001 to Bitcoin at $100,000+",
+          "11": "total_volume, high_24h, low_24h -- the same daily trading metrics you'd see on any financial terminal's market data page",
+          "16": "circulating_supply vs total_supply vs max_supply -- the three supply metrics every crypto analyst checks for tokenomics analysis"
         },
-        "explanation": "Your DAT Monitor defines its 'database schema' using Python dataclasses. Each Company is like a row in a companies table, with required columns (ticker, name, tokens) and optional columns (cik, ir_url). The transactions field is a one-to-many relationship -- one company can have many transactions."
+        "explanation": "The CoinGeckoMarkets model stores cached market data pulled from CoinGecko's API. Every field maps directly to a financial concept you'd see on a trading terminal: current_price, market_cap, circulating_supply, ath (all-time high). Compare this to the Asset model in the other example -- Asset defines WHAT an entity is (identity and relationships), while CoinGeckoMarkets stores HOW it's performing (price and market data). Two tables, two concerns, linked by coingecko_id."
       },
       "artemisExample": {
         "repoName": "artemis-backend",
@@ -42,8 +42,8 @@
         "techConcept": "Database columns: artemis_id (unique TextField), tokens (IntegerField), visibility (IntegerChoices), ecosystem (ForeignKey)",
         "explanation": "Both define the structure of data with specific types and constraints. Bloomberg enforces that a price is always a number. A database enforces that artemis_id is always unique text. The constraints prevent garbage data from entering the system."
       },
-      "deepDive": "### Your Data Model vs. Artemis's Data Model\n\nYour DAT Monitor uses `data.json` as a flat file database. It works great for a small dataset (~50 companies), but imagine querying 500,000 blockchain protocols with 3 years of daily metrics each. That's 500 million+ rows.\n\nArtemis uses Snowflake (columnar data warehouse) for analytics queries and PostgreSQL for application data. Snowflake can scan billions of rows in seconds because it stores data by column, not by row -- so asking 'what was Ethereum's TVL on every day for 3 years?' only reads the date and TVL columns, ignoring the other 50+ columns.\n\nThis is why data infrastructure matters at scale. Your JSON file approach is perfectly valid for your use case. Artemis needs industrial-strength databases because the data volume is 10,000x larger.",
-      "reflection": "Your DAT Monitor stores all data in a single JSON file. What would break if you had 10,000 companies instead of 50? Think about file size, read/write speed, and what happens if two processes try to update the file simultaneously."
+      "deepDive": "### Asset vs. CoinGeckoMarkets: Separation of Concerns\n\nArtemis stores asset data across two tables: Asset (identity) and CoinGeckoMarkets (market data). Why not combine them into one giant table?\n\nThe answer is **separation of concerns** -- each table has one job:\n- **Asset** stores WHAT something is: its name, symbol, ecosystem, visibility, and thumbnail. This data changes rarely (maybe when a rebrand happens).\n- **CoinGeckoMarkets** stores HOW it's performing: current price, market cap, volume, supply metrics. This data changes every few minutes.\n\nBy separating them, you can update market data (high-frequency writes from CoinGecko's API) without locking the Asset table (read-heavy for page loads). You can also rebuild the CoinGeckoMarkets cache from scratch without affecting asset identity data.\n\nThis pattern appears everywhere in finance: a security master file (identity) is separate from a pricing database (market data). Same principle, same reason -- different data has different update frequencies and access patterns.",
+      "reflection": "The Asset table and CoinGeckoMarkets table are linked by coingecko_id. Why does Artemis store identity data (name, symbol, ecosystem) in a separate table from market data (price, volume, market cap)? Think about how often each type of data changes and what happens when the CoinGecko API is down."
     },
     {
       "id": "2.2",
@@ -116,43 +116,43 @@
     {
       "id": "2.4",
       "title": "APIs: How Systems Talk to Each Other",
-      "content": "An **API** (Application Programming Interface) is a contract between two systems: 'Send me a request in this format, and I'll send back data in that format.' Every time your DAT Monitor fetches a BTC price, every time the Artemis frontend loads a chart, an API call is happening.\n\nAPIs follow the **request-response** pattern:\n1. **Client** sends a request (your browser, your Python script, a mobile app)\n2. **Server** receives the request, processes it, queries a database\n3. **Server** sends back a response (usually JSON data)\n\nThe most common API style is **REST** (Representational State Transfer), which uses HTTP methods:\n- `GET` -- Read data (fetch a price, load a chart)\n- `POST` -- Create data (save a new chart, submit a form)\n- `PUT/PATCH` -- Update data (edit chart settings)\n- `DELETE` -- Remove data\n\nEvery URL path maps to an action. When you visit `app.artemis.xyz`, the frontend calls `GET /data/price/?symbols=ethereum` to load Ethereum's price. The backend receives this, queries Snowflake, and returns JSON.",
+      "content": "An **API** (Application Programming Interface) is a contract between two systems: 'Send me a request in this format, and I'll send back data in that format.' Every time the Artemis frontend loads a chart, every time a mobile app refreshes prices, an API call is happening.\n\nAPIs follow the **request-response** pattern:\n1. **Client** sends a request (your browser, a Python script, a mobile app)\n2. **Server** receives the request, processes it, queries a database\n3. **Server** sends back a response (usually JSON data)\n\nThe most common API style is **REST** (Representational State Transfer), which uses HTTP methods:\n- `GET` -- Read data (fetch a price, load a chart)\n- `POST` -- Create data (save a new chart, submit a form)\n- `PUT/PATCH` -- Update data (edit chart settings)\n- `DELETE` -- Remove data\n\nEvery URL path maps to an action. When you visit `app.artemis.xyz`, the frontend calls `GET /data/price/?symbols=ethereum` to load Ethereum's price. The backend receives this, queries Snowflake, and returns JSON. The two examples below show both sides of this conversation: the frontend building the request URL, and the backend handling it.",
       "personalExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "js/services/api.js",
-        "language": "JavaScript",
-        "codeSnippet": "async function fetchArtemisPrice(token) {\n    if (!ARTEMIS_API_KEY) return null;\n    const id = ASSET_IDS[token];\n    if (!id) return null;\n\n    const response = await fetch(`https://api.artemis.xyz/asset/${id}/metric/price`, {\n        headers: { 'x-artemis-api-key': ARTEMIS_API_KEY }\n    });\n\n    if (!response.ok) throw new Error(`Artemis ${response.status}`);\n    const data = await response.json();\n    if (data && data.data && typeof data.data.value === 'number') {\n        return data.data.value;\n    }\n    throw new Error('Unexpected Artemis response format');\n}",
+        "repoName": "artemis-frontend",
+        "filePath": "src/api/dataRouteUtils.ts",
+        "language": "TypeScript",
+        "codeSnippet": "export const getDataRoute = (\n  artemis_ids: string[],\n  metric: string,\n  daysBack: number,\n  dimensionType?: string,\n  movingAverage?: boolean,\n  endDate?: string,\n  aggregate?: boolean,\n  percentChange?: boolean,\n  startDate?: string\n) => {\n  if (!startDate) {\n    startDate = getStartDate(daysBack)\n  }\n  let url = `${URL.SERVER_URL}/data/`\n  url += `${metric}/`\n  url += `?symbols=${artemis_ids.join(',')}`\n  url += `&startDate=${startDate}`\n  if (endDate) {\n    url += `&endDate=${endDate}`\n  } else {\n    url += `&endDate=${getEndDate()}`\n  }\n  if (dimensionType) {\n    url += `&dimensionType=${dimensionType}`\n  }\n  if (movingAverage) {\n    url += `&movingAverage=${movingAverage}`\n  }\n  if (aggregate) {\n    url += `&aggregate=${aggregate}`\n  }\n  if (percentChange) {\n    url += `&percentChange=${percentChange}`\n  }\n  return url\n}",
         "annotations": {
-          "1": "async function -- this function makes network requests that take time, so it's asynchronous (non-blocking)",
-          "2": "Guard clause: if no API key is configured, don't even try. Return null immediately.",
-          "6": "fetch() is the browser's built-in HTTP client. This sends a GET request to the Artemis API.",
-          "7": "headers pass the API key for authentication -- like showing your badge to enter a building",
-          "10": "response.ok checks if the HTTP status was 200 (success). Non-200 means something went wrong.",
-          "11": "response.json() parses the response body from raw text into a JavaScript object"
+          "1": "This function builds an API URL for fetching metric data. The frontend never queries the database directly -- it talks to the backend via HTTP.",
+          "2": "artemis_ids: string[] -- an array of asset identifiers (like 'ethereum', 'bitcoin'). Multiple assets can be queried at once.",
+          "3": "metric: string -- what data to fetch: 'price', 'tvl', 'dau', etc. This maps to a specific metric in the backend.",
+          "15": "The URL is built piece by piece: base server URL + metric path + query parameters. This becomes a GET request like /data/price/?symbols=ethereum&startDate=2024-01-01",
+          "17": "?symbols= joins multiple asset IDs with commas. The backend will parse this back into a list.",
+          "24": "Optional parameters (dimensionType, movingAverage, aggregate) are conditionally appended -- only added to the URL if provided"
         },
-        "explanation": "You wrote this API client in your DAT Monitor! It sends a GET request to the Artemis API, passes an API key in the headers for authentication, checks if the response succeeded, parses the JSON body, and extracts the price value. Every API call follows this same pattern: build URL, add headers, send request, check status, parse response."
+        "explanation": "This Artemis frontend function constructs the API URL that fetches metric data. When a user views an Ethereum chart, the frontend calls getDataRoute(['ethereum'], 'price', 365) to build a URL like /data/price/?symbols=ethereum&startDate=2024-01-01&endDate=2025-01-01. This URL is then passed to fetch() which sends the actual HTTP GET request to the backend. The function demonstrates a key pattern: the frontend knows WHAT data it wants but delegates HOW to get it to the backend."
       },
       "artemisExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "js/services/api.js",
-        "language": "JavaScript",
-        "codeSnippet": "async function _fetchWithFallback(fetchers, onSuccess) {\n    for (const { fn, label } of fetchers) {\n        try {\n            const result = await fn();\n            if (result !== null) {\n                if (onSuccess) onSuccess(result);\n                return result;\n            }\n        } catch (err) {\n            console.warn(`${label}:`, err.message);\n        }\n    }\n    return null;\n}\n\nexport async function fetchPrice(token) {\n    const cached = getCached(token);\n    if (cached !== null) return cached;\n\n    return _fetchWithFallback([\n        { fn: () => fetchArtemisPrice(token), label: `Artemis failed for ${token}` },\n        { fn: () => fetchCoinGeckoPrice(token), label: `CoinGecko failed for ${token}` },\n    ], price => setCache(token, price));\n}",
+        "repoName": "artemis-backend",
+        "filePath": "artemis/core/views/v1.py",
+        "language": "Python",
+        "codeSnippet": "class DataView(View):\n    def get(self, request, metrics):\n        artemis_ids = request.GET.get(\"artemisIds\")\n        symbols = request.GET.get(\"symbols\")\n\n        params = fetch_data_transform_params(request)\n\n        artemis_ids, symbols, metrics = _get_data_view_params(\n            artemis_ids, symbols, metrics\n        )\n\n        response, _ = generic_dataview(\n            v2_output=False,\n            symbols=artemis_ids + symbols,\n            metrics=metrics,\n            params=params,\n            request=request,\n        )\n        if artemis_ids:\n            new_response = {}\n            for key, data in response.items():\n                if key == \"symbols\":\n                    new_response[\"artemis_ids\"] = {}\n                    for symbol, symbol_data in data.items():\n                        if symbol in artemis_ids:\n                            new_response[\"artemis_ids\"][symbol] = symbol_data\n                        else:\n                            if \"symbols\" not in new_response:\n                                new_response[\"symbols\"] = {}\n                            new_response[\"symbols\"][symbol] = symbol_data\n                else:\n                    new_response[key] = data\n            response = new_response\n        return JsonResponse({\"data\": response})",
         "annotations": {
-          "1": "A generic fallback function that tries multiple API sources in order -- first success wins",
-          "3": "try/catch wraps each API call -- if one fails, log the warning and try the next one",
-          "4": "await fn() calls the actual fetcher (Artemis or CoinGecko). Waits for the network response.",
-          "6": "onSuccess callback stores the result in cache so the next call skips the API entirely",
-          "16": "fetchPrice() checks cache first, then tries Artemis, then CoinGecko as fallback",
-          "20": "The fallback chain: Artemis API (primary) -> CoinGecko API (fallback) -> null (all failed)"
+          "1": "DataView is a Django View class -- it handles HTTP requests at the /data/ endpoint. This is the 'other side' of the frontend's getDataRoute.",
+          "2": "def get(self, request, metrics) -- this handles GET requests. 'metrics' comes from the URL path (e.g., /data/price/ -> metrics='price').",
+          "3": "request.GET.get('symbols') extracts query parameters -- the same ?symbols=ethereum the frontend appended",
+          "6": "fetch_data_transform_params extracts optional parameters like startDate, endDate, dimensionType from the request",
+          "11": "generic_dataview does the heavy lifting -- queries Snowflake/DuckDB, applies transformations, returns formatted data",
+          "33": "JsonResponse wraps the data in a JSON HTTP response -- this is what the frontend's fetch() receives back"
         },
-        "explanation": "Also your code! This is a production-grade API pattern: try the primary source, fall back to a secondary, cache results to avoid hammering the APIs. This 'fallback chain' pattern is used everywhere in professional software -- Artemis itself has fallback chains for price data, blockchain data, and more."
+        "explanation": "This is the backend handler that receives the API call built by the frontend's getDataRoute. When the frontend sends GET /data/price/?symbols=ethereum, Django routes it to DataView.get(). The view extracts query parameters, calls generic_dataview to query the data warehouse, and returns JSON. This is the complete request-response cycle: frontend builds URL -> sends HTTP request -> backend parses parameters -> queries database -> returns JSON -> frontend renders chart."
       },
       "analogy": {
         "financeConcept": "Calling your broker for a price quote: identify yourself (API key), specify the request (ticker + metric), get a response (price data)",
         "techConcept": "API call: authenticate (headers), specify the request (GET /asset/bitcoin/metric/price), get a response (JSON with price)",
         "explanation": "Both follow request-response patterns with authentication. The difference: brokers handle 100 calls per day. APIs handle millions. And APIs return structured data (JSON) instead of a voice on the phone, so computers can process the responses automatically."
       },
-      "reflection": "Your DAT Monitor has a fallback chain: Artemis -> CoinGecko -> null. Why is this better than relying on a single API? Think about what happens when Artemis is down for maintenance, or when CoinGecko rate-limits you."
+      "reflection": "The Artemis frontend builds a URL with getDataRoute() and the backend receives it in DataView.get(). Why does this separation exist? Why doesn't the frontend query the database directly? Think about security (who should have database credentials), scalability (what if 10,000 users request data simultaneously), and flexibility (what if the database technology changes)."
     },
     {
       "id": "2.5",
@@ -169,9 +169,9 @@
           "9": ".values(*core_fields) limits which columns are returned -- like SELECT specific_columns instead of SELECT *",
           "10": ".first() returns only the first matching row, or None if no match. Prevents loading thousands of results.",
           "12": "DimAppDatahub is a second table -- if the asset isn't found in the core table, try the extended table",
-          "15": "The function checks core first, then extended, then returns None. A fallback pattern -- just like your API fallback chain!"
+          "15": "The function checks core first, then extended, then returns None. A fallback pattern -- try the primary source first, fall back to alternatives."
         },
-        "explanation": "This Artemis backend code queries two database tables using Django ORM. Asset.objects.filter() is Python that Django converts to SQL behind the scenes. The fallback pattern (check core table, then extended table, then return None) is the same pattern as your DAT Monitor's API fallback chain -- try the primary source first, fall back to alternatives."
+        "explanation": "This Artemis backend code queries two database tables using Django ORM. Asset.objects.filter() is Python that Django converts to SQL behind the scenes. The fallback pattern (check core table, then extended table, then return None) is a common resilience pattern -- try the primary source first, fall back to alternatives."
       },
       "analogy": {
         "financeConcept": "Bloomberg BQL: bql.execute('get(px_last) for([\"AAPL US Equity\"])') -- financial query language that abstracts the data source",
@@ -186,32 +186,31 @@
       "title": "Data Pipelines: The Full Journey from Blockchain to Dashboard",
       "content": "Now let's trace a real data point through the entire Artemis pipeline. When you see 'AAVE TVL: $12.4B' on app.artemis.xyz, here's what happened:\n\n1. **Extract**: Raw blockchain events (deposits, borrows, withdrawals) are ingested from Flipside and stored in Snowflake's landing database\n2. **Staging** (dbt): `fact_aave_deposits_borrows_lender_revenue` cleans the raw data -- normalizes addresses, converts token amounts from raw units, calculates USD values by joining with price data\n3. **Aggregation** (dbt): The staging model groups by date and sums all deposits across all AAVE markets on all chains\n4. **Mart** (dbt): `ez_aave_metrics` pulls from the aggregation, combines it with fees, treasury, market data, and produces a single row per day with 50+ columns\n5. **API**: The Django backend queries this mart table (via Snowflake/DuckDB) when the frontend requests AAVE data\n6. **Frontend**: React renders the number as a formatted card on the dashboard\n\nThis is an **ELT** (Extract, Load, Transform) pipeline -- the data is loaded into the warehouse first, then transformed using dbt. The alternative is **ETL** (Extract, Transform, Load) where data is transformed before loading. ELT is dominant in modern data stacks because cloud warehouses like Snowflake are powerful enough to handle the transformation themselves.",
       "personalExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "scraper/fetcher.py",
+        "repoName": "artemis-backend",
+        "filePath": "artemis_dagster/extract_load/primary_sources/aave/extract_aave.py",
         "language": "Python",
-        "codeSnippet": "def build_updates(data: dict) -> list[ScrapedUpdate]:\n    \"\"\"Check all companies for recent EDGAR filings and build ScrapedUpdates.\"\"\"\n    updates: list[ScrapedUpdate] = []\n    companies = data.get(\"companies\", {})\n\n    for token_group, company_list in companies.items():\n        for company in company_list:\n            ticker = company.get(\"ticker\", \"\")\n            cik = company.get(\"cik\", \"\")\n\n            if not cik:\n                continue\n\n            filings = fetch_company_filings(cik)\n            if not filings:\n                continue\n\n            for filing in filings:\n                text = fetch_filing_text(cik, filing[\"accessionNumber\"], filing[\"primaryDocument\"])\n                if not text:\n                    continue\n\n                quantity = _extract_token_quantity(text, token_group)\n                if quantity is None:\n                    continue\n\n                update = ScrapedUpdate(\n                    ticker=ticker,\n                    token=token_group,\n                    new_value=quantity,\n                    source_url=source_url,\n                )\n                updates.append(update)\n\n    return updates",
+        "codeSnippet": "import pandas as pd\nfrom dagster import (\n    BackfillPolicy,\n    DailyPartitionsDefinition,\n    Output,\n    RetryPolicy,\n    asset,\n)\n\nfrom artemis.utils.lending import (\n    Aave_Fork,\n    Protocols,\n    get_historical_deposits_borrows,\n)\nfrom artemis.utils.rpc import Chain, get_url\nfrom artemis_dagster.extract_load.utils import (\n    wrap_response_in_default_output,\n)\n\n# Start date of AAVE V2\naave_daily_partitions_def = DailyPartitionsDefinition(start_date=\"2020-12-03\")\n\n\n@asset(\n    key_prefix=[\"PROD_LANDING\"],\n    retry_policy=RetryPolicy(max_retries=5, delay=5),\n    io_manager_key=\"snowflake_landing_io_manager\",\n    partitions_def=aave_daily_partitions_def,\n    backfill_policy=BackfillPolicy.single_run(),\n)\ndef raw_aave_v2_ethereum_borrows_deposits_revenue(context) -> Output[pd.DataFrame]:\n    start_date, end_date = context.partition_key_range\n    chain = Chain.ETHEREUM\n\n    aave = Aave_Fork(Protocols.AAVE_V2, chain, start_date, end_date)\n    df_raw = get_historical_deposits_borrows(aave)\n\n    data = df_raw.to_json(orient=\"records\", default_handler=str)\n    return wrap_response_in_default_output(response=data, url=get_url(chain))",
         "annotations": {
-          "1": "This is the EXTRACT step of your DAT Monitor's pipeline -- it pulls data from SEC EDGAR",
-          "6": "Nested loop: for each token group (BTC, ETH, SOL), check each company that holds that token",
-          "11": "Guard clause: skip companies without CIK numbers. Not every company has SEC filings.",
-          "14": "fetch_company_filings() is an API call to SEC EDGAR -- the external data source",
-          "19": "fetch_filing_text() fetches the actual filing document and strips HTML to plain text",
-          "23": "_extract_token_quantity() is the TRANSFORM step -- parse the filing text to extract a number",
-          "27": "ScrapedUpdate is a clean, structured data object -- the LOAD-ready output"
+          "1": "This is the EXTRACT step of Artemis's ELT pipeline -- pulling raw lending data from AAVE's smart contracts via RPC",
+          "20": "DailyPartitionsDefinition creates one partition per day since AAVE V2's launch. Dagster processes each day independently.",
+          "23": "@asset marks this as a Dagster asset -- a unit of data that Dagster tracks, schedules, and monitors",
+          "25": "RetryPolicy(max_retries=5) -- if an RPC call fails (blockchain nodes can be flaky), Dagster automatically retries up to 5 times",
+          "27": "io_manager_key='snowflake_landing_io_manager' -- the output DataFrame is automatically written to Snowflake's landing database",
+          "31": "raw_aave_v2_ethereum_borrows_deposits_revenue -- the function name IS the asset name. It describes exactly what data this produces."
         },
-        "explanation": "Your DAT Monitor's pipeline follows the same Extract-Transform-Load pattern: (1) Extract raw 8-K filings from SEC EDGAR, (2) Transform by parsing filing text and extracting token quantities, (3) Load into ScrapedUpdate objects that will be written to data.json. Smaller scale, same fundamental pattern as Artemis."
+        "explanation": "This Dagster asset extracts AAVE V2 lending data from Ethereum's blockchain. Each day gets its own partition, so Dagster can process and backfill dates independently. The @asset decorator, retry policy, and IO manager handle all the infrastructure: scheduling, retries, and writing to Snowflake. The actual business logic is just three lines -- create the AAVE connection, fetch the data, format it as JSON. This is the first stage of the ELT pipeline that eventually produces the ez_aave_metrics table shown in Section 2.3."
       },
       "analogy": {
         "financeConcept": "Financial statement preparation: Collect source documents (receipts, invoices) -> Record in journal entries -> Post to general ledger -> Prepare trial balance -> Generate financial statements",
         "techConcept": "Data pipeline: Collect raw data (blockchain, APIs) -> Stage and clean (dbt staging) -> Aggregate (dbt intermediate) -> Produce final metrics (dbt mart) -> Serve via API",
         "explanation": "Both transform raw inputs through a series of standardized steps into a final, auditable output. The key principle is the same: each stage does ONE type of transformation, and you can verify the output at each step. If AAVE's TVL looks wrong, you can trace back through each dbt model to find where the error entered."
       },
-      "reflection": "Your DAT Monitor's pipeline (SEC EDGAR -> parser -> data.json -> frontend) is conceptually identical to Artemis's pipeline (Flipside -> dbt staging -> dbt mart -> API -> frontend). What are the parallels between each stage? Where do they differ in complexity?"
+      "reflection": "The Dagster extract asset uses DailyPartitionsDefinition to process one day at a time and RetryPolicy to handle failures. Why is partitioning by day better than extracting all data in a single run? Think about what happens when a single day's extraction fails -- does the entire pipeline need to restart, or can Dagster re-run just that one day?"
     },
     {
       "id": "2.7",
       "title": "Schema Definitions: Documenting Your Data Contracts",
-      "content": "In finance, every data feed comes with documentation: Bloomberg field definitions, SEC filing schemas, ISDA master agreements that define exactly what each term means. In software, **schema definitions** serve the same purpose -- they document the exact shape, type, and meaning of every piece of data.\n\nAt Artemis, the dbt project uses YAML schema files to define every column in every table. This serves three purposes:\n1. **Documentation** -- What does this column mean? (Like a data dictionary)\n2. **Testing** -- Is this column always unique? Never null? Within a valid range?\n3. **Governance** -- Tags like `[artemis_gaap]` categorize columns for compliance and reporting standards\n\nThe SEO Engine uses **SQLAlchemy models** with typed columns and Pydantic schemas for API validation. Your DAT Monitor uses Python **dataclasses** with type hints. Same concept, different tools.",
+      "content": "In finance, every data feed comes with documentation: Bloomberg field definitions, SEC filing schemas, ISDA master agreements that define exactly what each term means. In software, **schema definitions** serve the same purpose -- they document the exact shape, type, and meaning of every piece of data.\n\nAt Artemis, the dbt project uses YAML schema files to define every column in every table. This serves three purposes:\n1. **Documentation** -- What does this column mean? (Like a data dictionary)\n2. **Testing** -- Is this column always unique? Never null? Within a valid range?\n3. **Governance** -- Tags like `[artemis_gaap]` categorize columns for compliance and reporting standards\n\nThe SEO Engine uses **SQLAlchemy models** with typed columns and Pydantic schemas for API validation. The Artemis backend uses **Django models** with typed fields and constraints. Same concept, different tools.",
       "personalExample": {
         "repoName": "artemis-dbt",
         "filePath": "models/__global__schema.yml",
@@ -251,26 +250,28 @@
   ],
   "quiz": [
     {
+      "type": "multiple-choice",
       "id": 1,
-      "question": "In your DAT Monitor, what does @dataclass(frozen=True) do on the Company class?",
+      "question": "In the Artemis backend, what does db_index=True on the symbol field of CoinGeckoMarkets do?",
       "options": [
-        "It makes the class run faster by caching values",
-        "It makes instances immutable -- once created, fields can't be changed",
-        "It freezes the file so it can't be edited",
-        "It prevents the class from being imported by other files"
+        "It makes the symbol column the primary key of the table",
+        "It creates a database index on the symbol column for faster lookups",
+        "It ensures that no two rows can have the same symbol value",
+        "It stores the symbol in a separate index table for backup purposes"
       ],
       "correctAnswer": 1,
-      "explanation": "frozen=True means instances of this dataclass can't be modified after creation. If you try company.ticker = 'NEW', Python raises an error. This prevents accidental mutations -- critical for data integrity in a pipeline where data flows through multiple stages.",
+      "explanation": "db_index=True tells Django to create a database index on the symbol column. An index is a data structure (like an alphabetical tab divider in a filing cabinet) that makes WHERE symbol = 'ETH' queries significantly faster, at the cost of slightly slower writes.",
       "explanationsPerOption": [
-        "frozen=True doesn't affect performance. It's about immutability, not speed.",
-        "Correct! frozen=True creates immutable instances. To 'change' a value, you must create a new Company with the updated field. This prevents accidental data corruption.",
-        "frozen=True affects the class instances, not the source file. You can still edit the .py file.",
-        "frozen=True has nothing to do with imports. Any module can import and use the class."
+        "The primary key for CoinGeckoMarkets is coingecko_id (unique=True). db_index=True creates an index, not a primary key.",
+        "Correct! A database index on symbol means queries that filter or sort by symbol will be much faster. It's the same concept as indexing in a filing system -- you trade a bit of write speed for dramatically faster reads.",
+        "That would be unique=True, which is on coingecko_id, not symbol. db_index=True allows duplicates -- multiple tokens can share the same symbol (e.g., multiple 'ETH' entries on different chains).",
+        "An index is stored within the same database, not in a separate backup table. It's a performance optimization, not a redundancy measure."
       ],
       "difficulty": "easy",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 2,
       "question": "In the Artemis dbt project, what does {{ ref('fact_aave_deposits_borrows_lender_revenue') }} do?",
       "options": [
@@ -291,27 +292,29 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 3,
-      "question": "Looking at the DAT Monitor's API service, what does the _fetchWithFallback function do when the first API call fails?",
-      "codeSnippet": "async function _fetchWithFallback(fetchers, onSuccess) {\n    for (const { fn, label } of fetchers) {\n        try {\n            const result = await fn();\n            if (result !== null) {\n                if (onSuccess) onSuccess(result);\n                return result;\n            }\n        } catch (err) {\n            console.warn(`${label}:`, err.message);\n        }\n    }\n    return null;\n}",
+      "question": "Looking at the Artemis frontend's getDataRoute function, what does `artemis_ids.join(',')` do when building the API URL?",
+      "codeSnippet": "export const getDataRoute = (\n  artemis_ids: string[],\n  metric: string,\n  daysBack: number,\n) => {\n  let url = `${URL.SERVER_URL}/data/`\n  url += `${metric}/`\n  url += `?symbols=${artemis_ids.join(',')}`\n  url += `&startDate=${getStartDate(daysBack)}`\n  return url\n}",
       "options": [
-        "It throws an error and crashes the application",
-        "It logs a warning and tries the next fetcher in the array",
-        "It retries the same fetcher three times",
-        "It returns an empty array"
+        "It creates a new array by splitting the string on commas",
+        "It joins the array elements into a comma-separated string for the query parameter",
+        "It removes duplicate values from the array",
+        "It sends each array element as a separate HTTP request"
       ],
       "correctAnswer": 1,
-      "explanation": "When a fetcher throws an error, the catch block logs a warning (console.warn) and the for loop continues to the next fetcher. This is the fallback pattern: Artemis API fails -> try CoinGecko -> if both fail, return null. No crashes.",
+      "explanation": "join(',') takes an array like ['ethereum', 'bitcoin'] and produces the string 'ethereum,bitcoin'. This becomes part of the URL as ?symbols=ethereum,bitcoin, which the backend parses back into a list to query multiple assets in a single API call.",
       "explanationsPerOption": [
-        "The try/catch prevents crashes. The error is caught, logged, and the loop continues to the next fetcher.",
-        "Correct! The catch block logs a warning and the for loop moves to the next { fn, label } entry. This is a graceful degradation pattern.",
-        "There's no retry logic in this function. It tries each fetcher once and moves on. Retry logic exists elsewhere (_sec_request).",
-        "It returns null (not an empty array) only if ALL fetchers fail. If any succeeds, it returns that result."
+        "Splitting a string is the opposite operation -- that's .split(','), not .join(','). join() combines array elements INTO a string.",
+        "Correct! ['ethereum', 'bitcoin'].join(',') produces 'ethereum,bitcoin'. The backend then splits this back into individual identifiers. This is a standard pattern for passing arrays in URL query parameters.",
+        "join() doesn't filter duplicates. It combines all elements, including any duplicates. Deduplication would require a Set or filter.",
+        "join() is a string operation, not a network operation. It produces a single string that becomes part of ONE URL for ONE request."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 4,
       "question": "In the Artemis backend, what does Asset.objects.filter(artemis_id='ethereum').values('title', 'symbol').first() do?",
       "options": [
@@ -332,6 +335,7 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 5,
       "question": "What does materialized='incremental' mean in the dbt config block of ez_aave_metrics?",
       "options": [
@@ -352,26 +356,28 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 6,
-      "question": "In the DAT Monitor, the ScrapedUpdate dataclass holds the output of the SEC EDGAR pipeline. What design pattern does build_updates() follow?",
+      "question": "In the Artemis Dagster pipeline, what does BackfillPolicy.single_run() enable for the AAVE extract asset?",
       "options": [
-        "Observer pattern -- it watches for changes and notifies listeners",
-        "ETL pattern -- it extracts data from EDGAR, transforms text into quantities, and produces structured outputs",
-        "Singleton pattern -- it ensures only one update exists at a time",
-        "Factory pattern -- it creates different types of updates based on input"
+        "It prevents any backfilling of historical data",
+        "It allows Dagster to backfill all missing partitions in a single execution rather than one-at-a-time",
+        "It limits the pipeline to processing only the most recent day's data",
+        "It creates a backup of the data before each run"
       ],
       "correctAnswer": 1,
-      "explanation": "build_updates() follows the ETL (Extract-Transform-Load) pattern: Extract raw 8-K filings from SEC EDGAR, Transform the filing text to extract token quantities using _extract_token_quantity(), and produce clean ScrapedUpdate objects ready to be loaded into data.json.",
+      "explanation": "BackfillPolicy.single_run() tells Dagster that when backfilling multiple partitions (e.g., re-extracting 30 days of AAVE data), it can process them all in one function call rather than invoking the asset function separately for each day. This is more efficient for bulk historical data extraction.",
       "explanationsPerOption": [
-        "There's no observer/listener mechanism here. It's a linear pipeline that processes data sequentially.",
-        "Correct! Extract (fetch filings from EDGAR), Transform (parse text, extract quantities), Load (create ScrapedUpdate objects). This is the fundamental data pipeline pattern.",
-        "The function can create multiple updates -- it returns a list[ScrapedUpdate], not a single instance.",
-        "While it does create objects, the pattern is specifically ETL -- the focus is on data flowing through stages."
+        "single_run() enables backfilling, not prevents it. Without a backfill policy, Dagster would still backfill but one partition at a time.",
+        "Correct! single_run() means Dagster groups all requested partitions into one execution. Combined with DailyPartitionsDefinition, this means a backfill of 30 days runs once with a date range, not 30 separate runs.",
+        "The DailyPartitionsDefinition handles daily scheduling. BackfillPolicy controls how HISTORICAL re-processing works, not daily runs.",
+        "BackfillPolicy has nothing to do with backups. It controls how Dagster handles re-processing of past partitions."
       ],
       "difficulty": "medium",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 7,
       "question": "Why does the Artemis dbt project use YAML source files (like __global__sources.yml) to declare external data?",
       "options": [
@@ -392,6 +398,7 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 8,
       "question": "What is the key difference between ETL and ELT, and which does Artemis use?",
       "options": [
@@ -412,6 +419,7 @@
       "source": "conceptual"
     },
     {
+      "type": "multiple-choice",
       "id": 9,
       "question": "In the SEO Engine's database model, what does PipelineStatus(str, Enum) accomplish?",
       "codeSnippet": "class PipelineStatus(str, Enum):\n    PENDING = \"pending\"\n    KEYWORD_RESEARCH = \"keyword_research\"\n    COMPLETED = \"completed\"\n    CANCELLED = \"cancelled\"",
@@ -433,6 +441,7 @@
       "source": "conceptual"
     },
     {
+      "type": "multiple-choice",
       "id": 10,
       "question": "If you were prompting Claude to add a new metric ('staking_rewards') to the Artemis dbt pipeline, what's the correct order of changes?",
       "options": [
@@ -450,6 +459,33 @@
         "The final SELECT can only reference data from upstream CTEs and ref() models. If staking_rewards doesn't exist upstream, the query fails."
       ],
       "difficulty": "hard",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 11,
+      "question": "Describe the complete data flow in a real web application like the Artemis dashboard. Start from where raw data originates and trace it all the way to a number appearing on a user's screen. Include at least four distinct stages and explain what happens at each one.",
+      "modelAnswer": "The data flow in Artemis follows five distinct stages. (1) Extract/Ingest: Raw blockchain data (transaction events, token transfers, smart contract interactions) is pulled from data providers like Flipside Crypto and loaded into Snowflake's landing database. This data is messy -- addresses are raw hex strings, token amounts are in wei (10^18 units), and there is no aggregation. (2) Staging/Transformation (dbt): SQL models clean and normalize the raw data. A staging model like fact_aave_deposits converts hex addresses to lowercase, divides token amounts by 10^18 to get human-readable numbers, and joins with price feeds to calculate USD values. The ref() function creates dependencies so models run in the correct order. (3) Aggregation/Mart (dbt): Mart models like ez_aave_metrics pull from multiple staging models and produce final, analyst-ready tables -- one row per day with 50+ columns covering TVL, fees, revenue, market data, and more. These run incrementally (only processing new data) to save compute. (4) API Layer (Django backend): When a user visits the Ethereum page, the frontend sends an HTTP GET request to the backend. The Django view extracts query parameters, calls the data fetcher which queries the mart table via DuckDB/Snowflake, formats the results as JSON, and returns the response. (5) Frontend Rendering (React/Next.js): The frontend receives the JSON data, passes it through chart configuration logic, and renders it as a Highcharts line chart or formatted metric card. The user sees 'AAVE TVL: $12.4B' -- never knowing about the five transformation stages behind that number.",
+      "hints": ["Think about the ELT pattern: where does raw data get loaded, and where does transformation happen?", "Consider what role the backend API plays between the database and the user's browser"],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 12,
+      "question": "Explain the tradeoffs between SQL (relational) databases and NoSQL (document) databases. Give a concrete example of when you would choose each, using the Artemis codebase as a reference for relational database usage with PostgreSQL and Snowflake.",
+      "modelAnswer": "SQL (relational) databases like PostgreSQL and Snowflake store data in structured tables with defined columns, types, and relationships between tables. They enforce a strict schema -- every row must conform to the table definition. They excel at complex queries involving joins between multiple tables, aggregations, and filtering on indexed columns. The tradeoff is that schema changes require migrations, and the rigid structure can be inconvenient for data that doesn't fit neatly into rows and columns. NoSQL (document) databases like MongoDB, or simpler approaches like JSON files, store data as flexible documents. Each document can have a different structure, and nesting is natural (a company document can contain an array of transactions directly). They excel at fast reads/writes of individual documents and scenarios where schema evolves frequently. The tradeoff is that complex cross-document queries are harder, and there are fewer built-in integrity guarantees. Artemis uses PostgreSQL for application data (user accounts, chart configs, asset metadata via the Asset model) because it needs multi-user concurrency, relationship integrity, and transactional guarantees. It uses Snowflake for analytics because querying billions of blockchain rows requires columnar storage, distributed compute, and SQL's powerful aggregation capabilities. A small personal project tracking 50 companies might reasonably use a JSON file, but at Artemis's scale -- hundreds of protocols, years of daily metrics, millions of blockchain events -- relational databases with proper indexing (like db_index=True on CoinGeckoMarkets.symbol) are essential for performance.",
+      "hints": ["Think about what happens at different scales: 50 records vs. 500 million records", "Consider how Artemis separates concerns between Asset (identity) and CoinGeckoMarkets (market data)"],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 13,
+      "question": "Describe how data transforms through a pipeline using the Artemis dbt project as an example. What is the purpose of each layer (sources, staging, marts), and why is it better to have multiple transformation layers rather than one giant SQL query?",
+      "modelAnswer": "The Artemis dbt pipeline has three main layers, each with a distinct purpose. Sources are the raw data entry points -- declared in YAML files like __global__sources.yml, they reference external tables from providers like Flipside Crypto. These contain unprocessed blockchain data: raw transaction hashes, hex-encoded addresses, and token amounts in native units (wei). Source declarations enable lineage tracking and freshness monitoring. Staging models (prefixed with fact_) perform the first layer of transformation: cleaning, normalizing, and enriching raw data. For example, fact_aave_deposits converts raw blockchain events into clean records with human-readable token amounts, lowercase addresses, and USD values by joining with price data. Each staging model handles one logical concept. Marts (prefixed with ez_) are the final analyst-ready tables. ez_aave_metrics pulls from multiple staging models using ref() and produces a single table with one row per day and 50+ columns covering TVL, fees, revenue, and market data. This is what the API layer queries. Having multiple layers is superior to one giant query for several reasons. First, debugging: if AAVE's TVL looks wrong, you can check each layer independently to find where the error entered. Second, reusability: fact_aave_deposits is used by multiple downstream models, so the cleaning logic is written once. Third, testing: each layer can have its own data quality tests (uniqueness, non-null, accepted values). Fourth, performance: incremental models at the mart layer only need to reprocess one day of data instead of recalculating everything. Fifth, team collaboration: different analysts can work on different staging models without conflicts. It is the same principle as financial statement preparation -- you separate the trial balance, adjusting entries, and final statements so each stage can be audited independently.",
+      "hints": ["Think about the ref() function and how it creates an ordered dependency graph", "Consider what happens when a data source changes format -- which layers need updating?"],
+      "difficulty": "medium",
       "source": "conceptual"
     }
   ]

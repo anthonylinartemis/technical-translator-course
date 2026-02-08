@@ -9,19 +9,19 @@
       "title": "Client-Server: The Fundamental Split",
       "content": "Every web application you use -- from Bloomberg to Google Sheets to Artemis -- is split into two parts:\n\n- **Client (Frontend)** -- The part running in your browser. It handles what you SEE: buttons, charts, tables, navigation. Written in JavaScript/TypeScript with frameworks like React or Next.js.\n- **Server (Backend)** -- The part running on a remote computer. It handles what you DON'T see: database queries, authentication, business logic, data processing. Written in Python (Django, FastAPI), Java, Go, etc.\n\nThey communicate over the network using APIs (which you learned about in Module 2). The frontend sends HTTP requests, the backend processes them and returns JSON data, and the frontend renders that data into the UI.\n\nThis split exists for three critical reasons:\n1. **Security** -- Database credentials and business logic never reach the user's browser\n2. **Performance** -- Heavy computation (querying billions of rows) happens on powerful servers, not on a user's laptop\n3. **Separation of concerns** -- Frontend developers focus on UI, backend developers focus on data. Changes to one don't break the other.\n\nAt Artemis, this split is extreme: there are THREE separate repositories (dbt, backend, frontend), each with its own team, deployment pipeline, and release cycle.",
       "personalExample": {
-        "repoName": "DAT-Monitor",
-        "filePath": "js/services/api.js",
-        "language": "JavaScript",
-        "codeSnippet": "const ASSET_IDS = {\n    BTC: 'bitcoin',\n    ETH: 'ethereum',\n    SOL: 'solana',\n    HYPE: 'hyperliquid',\n    BNB: 'binancecoin'\n};\n\nconst cache = new Map();\nconst CACHE_TTL = 60_000;\n\nasync function fetchArtemisPrice(token) {\n    if (!ARTEMIS_API_KEY) return null;\n    const id = ASSET_IDS[token];\n    if (!id) return null;\n\n    const response = await fetch(`https://api.artemis.xyz/asset/${id}/metric/price`, {\n        headers: { 'x-artemis-api-key': ARTEMIS_API_KEY }\n    });\n\n    if (!response.ok) throw new Error(`Artemis ${response.status}`);\n    const data = await response.json();\n    return data.data.value;\n}",
+        "repoName": "artemis-frontend",
+        "filePath": "src/api/dataRouteUtils.ts",
+        "language": "TypeScript",
+        "codeSnippet": "export const fetchFromDataRoute = async ({\n  url,\n  args\n}: {\n  url: string\n  args: FetcherInputsWithChartOptions\n}): Promise<ChartData> => {\n  const chartOptions = args.chartOptions\n  const headers = await getAuthenticatedFetchHeaders()\n  const serverResponse = await fetch(\n    getUrlWithTransformsFromChartOptions(url, chartOptions),\n    {\n      headers\n    }\n  )\n    .then(response => response.json())\n    .then(res => res.data)\n\n  const startIndex = url.indexOf('/data/')\n  const endIndex = url.indexOf('/?symbols')\n  const metric = url.substring(startIndex + 6, endIndex)\n  const isMovingAverage = url.toUpperCase().includes('MOVINGAVERAGE')\n  const isGraphedWithDimensions = url.toUpperCase().includes('DIMENSIONTYPE')\n  const isAssetFunc = args.fetcherArgs.isAsset\n  const tryGetAssetColorFunc = args.fetcherArgs.tryGetAssetColor\n  const tryGetAssetDisplayNameFunc = args.fetcherArgs.tryGetAssetDisplayName\n\n  return transformServerResponseToChartData(\n    serverResponse,\n    chartOptions,\n    metric,\n    isMovingAverage,\n    isGraphedWithDimensions,\n    isAssetFunc,\n    tryGetAssetColorFunc,\n    tryGetAssetDisplayNameFunc\n  )\n}",
         "annotations": {
-          "1": "ASSET_IDS maps your token symbols to API identifiers -- the frontend's 'vocabulary' for talking to the backend",
-          "9": "The client-side cache (Map with 60s TTL) reduces API calls -- frontend optimization that the server never sees",
-          "12": "This is the CLIENT making a request to the SERVER (api.artemis.xyz). Your browser sends the request.",
-          "17": "fetch() is the browser's built-in HTTP client. It crosses the network boundary to reach the Artemis server.",
-          "18": "The API key travels in the header -- the server uses it to verify you're authorized",
-          "22": "data.data.value -- the server did all the heavy lifting (querying Snowflake, aggregating data). The client just reads the result."
+          "1": "fetchFromDataRoute is the CLIENT-side function that crosses the network boundary to request data from the SERVER",
+          "9": "getAuthenticatedFetchHeaders() generates a signed JWT token -- the server uses this to verify the request is authorized",
+          "10": "fetch() sends a GET request to the backend API with the auth headers attached. This is the CLIENT calling the SERVER.",
+          "16": ".then(response => response.json()) parses the server's JSON response into a JavaScript object",
+          "17": ".then(res => res.data) extracts the data payload from the server's response envelope",
+          "28": "transformServerResponseToChartData converts raw server data into the format Highcharts needs for rendering"
         },
-        "explanation": "Your DAT Monitor is a CLIENT that talks to multiple SERVERS (Artemis API, CoinGecko API, SEC EDGAR). The frontend code runs in the browser, makes API calls to remote servers, gets JSON responses, and renders the data. The servers handle the complex work (database queries, data aggregation) -- your frontend just displays the results."
+        "explanation": "The Artemis frontend is a CLIENT that talks to the backend SERVER via authenticated API calls. This function sends a GET request with a signed JWT token (via getAuthenticatedFetchHeaders), receives JSON data from the server, and transforms it into chart-ready format. The server handles the heavy computation (querying Snowflake, aggregating time series data) -- the frontend just renders the results in Highcharts."
       },
       "analogy": {
         "financeConcept": "Bloomberg Terminal (client) connects to Bloomberg's data centers (server) to get real-time prices. The terminal shows the data; the data center processes it.",
@@ -29,7 +29,7 @@
         "explanation": "Both split the work: presentation on the client, computation on the server. Bloomberg doesn't store all market data on your desktop -- it streams from data centers. Similarly, Artemis doesn't store blockchain data in your browser -- it streams from Snowflake via the backend API."
       },
       "deepDive": "### Why Three Repos Instead of One?\n\nArtemis could theoretically put everything in one repository. Here's why they don't:\n\n1. **artemis-dbt** (data pipeline) -- Runs on a schedule (hourly/daily). Changes are made by data analysts. Deployed by running dbt commands against Snowflake.\n2. **artemis-backend** (Django API) -- Always running. Changes are made by backend engineers. Deployed to Heroku.\n3. **artemis-frontend** (Next.js) -- Runs in users' browsers. Changes are made by frontend engineers. Deployed to Vercel.\n\nEach repo has different:\n- **Deploy schedules** -- dbt runs hourly, backend deploys on merges, frontend deploys on merges\n- **Testing requirements** -- dbt has data tests, backend has unit/integration tests, frontend has E2E tests\n- **Skill requirements** -- SQL/Jinja2 vs Python/Django vs TypeScript/React\n\nThis is the standard architecture for modern data companies. Separation allows parallel development -- the frontend team can ship a new chart component while the data team adds a new protocol, without either blocking the other.",
-      "reflection": "Your DAT Monitor combines frontend and backend logic in one repo (HTML/JS/CSS plus Python scraper). At what point would you want to split it into separate repos? Think about what would happen if you had 3 developers working on it simultaneously."
+      "reflection": "The Artemis frontend, backend, and dbt pipeline each live in separate repositories. Why does the frontend need to make authenticated HTTP requests to the backend instead of querying the database directly? Think about what would break if the frontend had direct access to Snowflake."
     },
     {
       "id": "3.2",
@@ -117,7 +117,7 @@
     {
       "id": "3.4",
       "title": "The Frontend: API Layer and Data Fetching",
-      "content": "The Artemis frontend is a **Next.js** application (React framework) that runs in users' browsers. Its job is simple: (1) figure out what data the user needs, (2) fetch it from the backend APIs, (3) render it as charts, tables, and cards.\n\nThe frontend connects to TWO backend services:\n- **Django API** (`SERVER_URL`) -- Business logic, authentication, CRUD operations for charts/dashboards\n- **FastAPI Data Service** (`FASTAPI_URL`) -- High-performance data queries for metrics and time series\n\nEvery data request goes through a centralized **API layer** -- a set of functions that construct URLs, add authentication headers, handle errors, and parse responses. This is the same pattern as your DAT Monitor's api.js, just at larger scale.\n\nThe API layer is the frontend's 'single source of truth' for how to talk to the backend. If the backend changes an endpoint URL, you update one file -- not 200 component files.",
+      "content": "The Artemis frontend is a **Next.js** application (React framework) that runs in users' browsers. Its job is simple: (1) figure out what data the user needs, (2) fetch it from the backend APIs, (3) render it as charts, tables, and cards.\n\nThe frontend connects to TWO backend services:\n- **Django API** (`SERVER_URL`) -- Business logic, authentication, CRUD operations for charts/dashboards\n- **FastAPI Data Service** (`FASTAPI_URL`) -- High-performance data queries for metrics and time series\n\nEvery data request goes through a centralized **API layer** -- a set of functions that construct URLs, add authentication headers, handle errors, and parse responses. This centralized approach prevents URL duplication and makes the frontend resilient to backend endpoint changes.\n\nThe API layer is the frontend's 'single source of truth' for how to talk to the backend. If the backend changes an endpoint URL, you update one file -- not 200 component files.",
       "personalExample": {
         "repoName": "artemis-frontend",
         "filePath": "src/api/endpoints.ts",
@@ -145,19 +145,19 @@
           "10": "timeout: 200000ms (3+ minutes) -- if the server doesn't respond in time, the request fails. Prevents hanging.",
           "13": "Interceptors run on EVERY response. This one catches errors globally so individual components don't need try/catch."
         },
-        "explanation": "This is the Artemis frontend's HTTP client factory. It creates a pre-configured axios instance that every API call uses. The interceptor pattern is similar to backend middleware -- it processes every response automatically (error logging). This is the frontend equivalent of your DAT Monitor's _fetchWithFallback pattern, but applied at the HTTP client level."
+        "explanation": "This is the Artemis frontend's HTTP client factory. It creates a pre-configured axios instance that every API call uses. The interceptor pattern is similar to backend middleware -- it processes every response automatically (error logging, rejection handling), ensuring consistent error handling across the entire frontend without per-component try/catch blocks."
       },
       "analogy": {
         "financeConcept": "A trading platform's order router: centralizes all exchange connections, handles auth tokens, applies default settings (timeout, retry), and logs every order",
         "techConcept": "Frontend API layer: centralizes all backend connections, handles auth headers, applies defaults (timeout, base URL), and intercepts every response",
         "explanation": "Both centralize communication with external services. A trading platform doesn't let each desk connect directly to exchanges -- the order router handles it. Similarly, React components don't call APIs directly -- they go through the API layer. Centralization means one place to change, one place to debug, one place to add auth."
       },
-      "reflection": "The Artemis frontend has a centralized endpoints.ts file with 50+ endpoint paths. Your DAT Monitor has API URLs defined inline in api.js (like the Artemis API URL string). What would happen if Artemis defined URLs inline in 200 component files instead of centralizing them?"
+      "reflection": "The Artemis frontend has 50+ endpoint paths in one centralized file. What would happen if these URLs were hardcoded inline across 200 component files? Think about what happens when the backend team renames an endpoint."
     },
     {
       "id": "3.5",
       "title": "State Management: Remembering Things Across the App",
-      "content": "When you select 'Dark Mode' in a web app, how does every component know about it? When you log in, how does the navigation bar update? This is the problem of **state management** -- keeping track of application data that multiple components need to access.\n\nIn React (which both Artemis and your DCF calculator use), there are three levels of state:\n\n1. **Local state** (useState) -- Data owned by a single component. Your DCF calculator's `ticker` and `scenario` variables live here.\n2. **Context state** (React Context) -- Data shared across many components. Authentication status, theme settings, sidebar state. Available to any component in the tree.\n3. **Server state** (SWR/React Query) -- Data fetched from APIs, cached and revalidated automatically. Chart data, asset lists, metrics.\n\nArtemis uses all three. The challenge at scale is deciding WHERE to put each piece of state. Put too much in Context and the entire app re-renders on every change. Put too little and you end up 'prop drilling' -- passing data through 10 layers of components.",
+      "content": "When you select 'Dark Mode' in a web app, how does every component know about it? When you log in, how does the navigation bar update? This is the problem of **state management** -- keeping track of application data that multiple components need to access.\n\nIn React (which Artemis uses extensively), there are three levels of state:\n\n1. **Local state** (useState) -- Data owned by a single component. A chart component's selected time range or a search bar's current input text live here.\n2. **Context state** (React Context) -- Data shared across many components. Authentication status, theme settings, sidebar state. Available to any component in the tree.\n3. **Server state** (SWR/React Query) -- Data fetched from APIs, cached and revalidated automatically. Chart data, asset lists, metrics.\n\nArtemis uses all three. The challenge at scale is deciding WHERE to put each piece of state. Put too much in Context and the entire app re-renders on every change. Put too little and you end up 'prop drilling' -- passing data through 10 layers of components.",
       "personalExample": {
         "repoName": "artemis-frontend",
         "filePath": "src/contexts/AppContext.tsx",
@@ -195,7 +195,7 @@
         "techConcept": "React Context tree: each Provider wraps children with shared state. Components at any level can access state from any Provider above them in the tree.",
         "explanation": "Both are hierarchical systems where decisions made at higher levels cascade down to everyone below. A company policy set by the CEO applies to all employees. A Context value set by PostHogProvider is available to every component in the app. The nesting order defines the scope and availability of each piece of state."
       },
-      "reflection": "The Artemis frontend has 9 nested context providers. Your DCF calculator uses useState within a single component. What changes when you go from a single-page calculator to a full application with dozens of pages and shared features?"
+      "reflection": "The Artemis frontend has 9 nested context providers. A simple single-page app might use only useState within one component. What changes when you go from a single-page tool to a full application with dozens of pages and shared features like authentication, theming, and cached data?"
     },
     {
       "id": "3.6",
@@ -221,7 +221,7 @@
         "techConcept": "getDataFromDataEndpointRouteV2() translates the user's chart selection into a specific URL that fetches the right data from Artemis's servers",
         "explanation": "Both translate user intent into machine-readable data requests. Bloomberg uses function codes (GP = graph price). Artemis uses URL query parameters (metric=price&symbols=ethereum). Both abstract away the complexity of the underlying data infrastructure."
       },
-      "reflection": "Trace the full path of a data request in your own code. In DAT Monitor, when the dashboard loads, what sequence of functions runs from 'user opens page' to 'data appears on screen'? Map it like we did for Artemis."
+      "reflection": "Trace the full path of a data request through Artemis. When a user visits the Ethereum page, how does the request flow from the React component, through the API layer (routes.ts, dataRouteUtils.ts), to the Django backend, and back? Identify each function that touches the request along the way."
     },
     {
       "id": "3.7",
@@ -288,12 +288,13 @@
         "techConcept": "Three-repo architecture: dbt transforms data, backend serves APIs, frontend renders UI. Data flows dbt -> backend -> frontend.",
         "explanation": "Both are organized around specialization and unidirectional flow. The research analyst doesn't talk to retail clients directly -- the sales desk intermediates. Similarly, the dbt pipeline doesn't serve users directly -- the backend intermediates. This separation allows each team to operate independently while maintaining a clear data flow."
       },
-      "deepDive": "### Your Architecture vs. Artemis's Architecture\n\n**Your DAT Monitor (monorepo):**\n```\nDAT-Monitor/\n  index.html        <- Frontend\n  js/                <- Frontend JS\n  css/               <- Styles\n  scraper/           <- Backend (Python)\n  data.json          <- Database\n```\n\n**Artemis (three repos):**\n```\nartemis-dbt/         <- Data pipeline (SQL/Jinja2 -> Snowflake)\nartemis-backend/     <- API server (Python/Django -> PostgreSQL)\nartemis-frontend/    <- Web app (TypeScript/React -> Browser)\n```\n\nBoth are valid architectures for their scale. Your monorepo is perfect for a single developer building a focused tool. Artemis's three-repo structure is necessary for 20+ developers working in parallel across different technology stacks.\n\nThe decision to split repositories is driven by **team size** and **deployment independence**. When you can deploy the frontend without touching the backend, and update the data pipeline without restarting the API server, you move faster.",
-      "reflection": "If you were building a DAT Monitor v2 with 10x more features (real-time alerts, user accounts, API access), would you keep the monorepo structure or split into separate repos? What would trigger the split?"
+      "deepDive": "### Monorepo vs. Artemis's Three-Repo Architecture\n\n**Typical monorepo structure:**\n```\nmy-app/\n  frontend/          <- React/Next.js UI\n  backend/           <- API server (Python/Node)\n  database/          <- Migrations, seeds\n  shared/            <- Shared types, utils\n  package.json       <- Single build config\n```\n\n**Artemis (three repos):**\n```\nartemis-dbt/         <- Data pipeline (SQL/Jinja2 -> Snowflake)\nartemis-backend/     <- API server (Python/Django -> PostgreSQL)\nartemis-frontend/    <- Web app (TypeScript/React -> Browser)\n```\n\nA monorepo keeps everything in one place -- easier for small teams, simpler dependency management, atomic commits across frontend and backend. Artemis's three-repo structure is necessary for 20+ developers working in parallel across different technology stacks.\n\nThe decision to split repositories is driven by **team size** and **deployment independence**. When you can deploy the frontend without touching the backend, and update the data pipeline without restarting the API server, you move faster. Each repo has its own CI/CD pipeline, its own test suite, and its own release cycle.",
+      "reflection": "If a startup began with a monorepo and grew to 20 engineers across frontend, backend, and data teams, what signals would tell them it's time to split into separate repos like Artemis did? Think about deployment bottlenecks, merge conflicts, and CI/CD pipeline times."
     }
   ],
   "quiz": [
     {
+      "type": "multiple-choice",
       "id": 1,
       "question": "In the Artemis architecture, why does the frontend connect to TWO backend services (Django and FastAPI)?",
       "options": [
@@ -314,6 +315,7 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 2,
       "question": "What does the InstrumentationMiddleware in the Artemis backend measure?",
       "codeSnippet": "class InstrumentationMiddleware:\n    def __call__(self, request):\n        start = time.time()\n        response = self.get_response(request)\n        end = time.time()\n        statsd.histogram(\"http.latency_ms\", (end - start) * 1000, ...)\n        return response",
@@ -335,26 +337,28 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 3,
-      "question": "In your DAT Monitor's api.js, the ASSET_IDS mapping translates 'BTC' to 'bitcoin'. Why is this translation layer needed?",
+      "question": "In the Artemis frontend's fetchFromDataRoute function (dataRouteUtils.ts), getAuthenticatedFetchHeaders() is called before every fetch request. Why is this authentication step necessary?",
       "options": [
-        "It's purely decorative -- both values mean the same thing to the API",
-        "The frontend uses short ticker symbols (BTC) but the Artemis API expects full names (bitcoin) as identifiers",
-        "It converts prices from BTC to USD",
-        "It determines which blockchain to query"
+        "It's optional -- the backend serves data without authentication",
+        "The backend needs to verify the request comes from an authorized client, not an arbitrary third party scraping the API",
+        "It encrypts the data so no one can read the response",
+        "It tells the server which programming language the client is using"
       ],
       "correctAnswer": 1,
-      "explanation": "The frontend uses concise ticker symbols (BTC, ETH) for display, but the Artemis API uses full identifiers (bitcoin, ethereum) in URL paths (/asset/bitcoin/metric/price). ASSET_IDS is the translation layer between frontend vocabulary and API vocabulary.",
+      "explanation": "The Artemis backend requires a signed JWT token (X-Art-Webtoken header) to verify that API requests come from authorized clients. Without this, anyone could query the backend directly and scrape proprietary protocol data. The auth header is the frontend's 'credential' for accessing the server.",
       "explanationsPerOption": [
-        "The API requires specific identifier formats. Using 'BTC' instead of 'bitcoin' would return a 404.",
-        "Correct! The mapping converts frontend-friendly symbols to API-required identifiers. This is a common pattern: different systems use different naming conventions for the same entity.",
-        "The mapping is about naming conventions, not currency conversion. Price conversion happens in the API response.",
-        "The blockchain to query is determined by the asset identifier, but this mapping is specifically about translating names, not selecting chains."
+        "The backend rejects unauthenticated requests. Without the auth header, the server returns a 401 Unauthorized response.",
+        "Correct! The JWT token proves the request is from the Artemis frontend. The backend validates the token before processing the request. This is the same pattern as presenting credentials at a building entrance.",
+        "Authentication and encryption are different concerns. HTTPS handles encryption (data in transit). The auth header handles identity verification (who is making the request).",
+        "The Content-Type header communicates data format. The auth header communicates identity and authorization, not client technology."
       ],
       "difficulty": "easy",
-      "source": "personal"
+      "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 4,
       "question": "The Artemis frontend's _app.tsx has 9 nested context providers. What happens if you move AuthProvider outside of StytchProvider?",
       "options": [
@@ -375,6 +379,7 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 5,
       "question": "The Artemis backend's CacheDefaultOffMiddleware sets 'no-cache, no-store, must-revalidate'. Why is this the default for a financial data API?",
       "options": [
@@ -395,6 +400,7 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 6,
       "question": "In the SEO Engine's database.py, what does the try/yield/except/rollback pattern in get_db_session() ensure?",
       "codeSnippet": "async with session_factory() as session:\n    try:\n        yield session\n        await session.commit()\n    except Exception:\n        await session.rollback()\n        raise",
@@ -416,6 +422,7 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 7,
       "question": "The Artemis frontend's endpoints.ts centralizes all API URL paths. What problem does this solve?",
       "options": [
@@ -436,6 +443,7 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 8,
       "question": "The dbt_project.yml assigns different Snowflake warehouses to different protocols (+snowflake_warehouse: 'AAVE'). What architectural benefit does this provide?",
       "options": [
@@ -456,6 +464,7 @@
       "source": "artemis"
     },
     {
+      "type": "multiple-choice",
       "id": 9,
       "question": "Looking at the full Artemis data flow (dbt -> backend -> frontend), why doesn't the frontend query Snowflake directly?",
       "options": [
@@ -476,6 +485,7 @@
       "source": "conceptual"
     },
     {
+      "type": "multiple-choice",
       "id": 10,
       "question": "If you were prompting Claude to add a new 'Favorites' feature to Artemis, which repos would need changes and in what order?",
       "options": [
@@ -493,6 +503,33 @@
         "Simultaneous deployment is risky. If the frontend deploys before the backend, users see broken 'favorite' buttons. Backend first ensures endpoints are ready when the frontend ships."
       ],
       "difficulty": "hard",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 11,
+      "question": "Explain the tradeoffs between a microservices architecture (many small, independent services) and a monolith architecture (one large application). Use the Artemis ecosystem as an example, where the main backend is a Django monolith but the SEO Engine is a separate FastAPI microservice. When would you choose each approach?",
+      "modelAnswer": "A monolith architecture packages all functionality into a single application. Artemis's Django backend is a monolith: authentication, data routing, chart management, subscription handling, and user management all live in one codebase, deployed together. The advantages are simplicity (one codebase to understand, one deployment to manage, one database to query) and consistency (shared ORM, shared middleware, shared authentication). The disadvantage is that changes to one feature require redeploying the entire application, and a bug in subscription handling could theoretically take down the data API. A microservices architecture splits functionality into independent services. The SEO Engine is a microservice: it has its own FastAPI application, its own database, its own deployment pipeline, and communicates with the main backend only through APIs. The advantages are independence (the SEO team can deploy without coordinating with the main backend team), technology fit (FastAPI is better suited for the SEO Engine's async workload than Django), and isolation (if the SEO Engine crashes, the main dashboard is unaffected). The disadvantage is operational complexity: you now have two databases to maintain, two deployment pipelines, network communication overhead between services, and distributed debugging challenges. You would choose a monolith when starting a new project, when your team is small (fewer than 10 engineers), or when features are tightly coupled. You would choose microservices when a specific workload has different scaling requirements, when teams need to deploy independently, or when a service has fundamentally different technology needs (like the SEO Engine needing async Python). Artemis's approach is pragmatic: keep the core as a monolith for simplicity, but extract focused services when there is a clear technical or organizational reason to do so.",
+      "hints": ["Think about what happens when one part of the system needs to change -- how many teams are affected?", "Consider the SEO Engine: why was it built as a separate service rather than added to the Django backend?"],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 12,
+      "question": "Explain what an API gateway does and why it matters in a multi-service architecture. Draw from the Artemis frontend's pattern of connecting to both a Django API and a FastAPI data service, and explain how centralized endpoint management (like endpoints.ts) relates to this concept.",
+      "modelAnswer": "An API gateway is a centralized entry point that sits between clients (like a frontend application) and multiple backend services. It handles routing requests to the correct service, managing authentication, applying rate limiting, and providing a unified interface so the client does not need to know about the internal service topology. In the Artemis architecture, the frontend effectively acts as its own lightweight gateway by connecting to two separate backends: the Django API (SERVER_URL) for business logic like authentication, chart saving, and subscriptions, and the FastAPI data service (FASTAPI_URL) for high-performance metric queries. The endpoints.ts file serves as the routing table -- it maps logical operations (CHART, DATA, SEARCH_ASSETS) to specific URL paths and services. The axios client configuration in api/index.ts adds cross-cutting concerns like authentication headers, timeouts, and error handling -- functions that a formal API gateway would typically provide. This pattern matters because without it, each React component would need to know which backend service to call, how to authenticate, and how to handle errors independently. If Artemis later splits the Django backend into additional microservices, only the API layer needs to change -- individual components remain unaffected. In a more mature architecture, companies often deploy an actual API gateway (like Kong, AWS API Gateway, or Nginx) that sits between all clients and all services, providing a single URL that routes to different backends based on the path. Artemis's current approach works because they have only two backend services, but the centralized endpoints.ts pattern is the foundation that would make migrating to a formal API gateway straightforward.",
+      "hints": ["Think about what happens when the number of backend services grows from 2 to 10", "Consider how endpoints.ts and the axios configuration together provide gateway-like functionality"],
+      "difficulty": "medium",
+      "source": "conceptual"
+    },
+    {
+      "type": "free-response",
+      "id": 13,
+      "question": "Describe three benefits of event-driven architecture and explain how it differs from the request-response pattern used in the Artemis backend. Give a practical example of where event-driven architecture would improve the Artemis system.",
+      "modelAnswer": "Event-driven architecture is a design pattern where components communicate by producing and consuming events (messages) rather than making direct request-response calls. The three main benefits are: (1) Loose coupling -- the producer of an event does not need to know who consumes it or what they do with it. A 'new_protocol_added' event can be consumed by the search indexer, the notification system, and the analytics pipeline independently, without the publishing service knowing any of them exist. (2) Scalability -- events can be queued and processed asynchronously, so a sudden spike in activity does not overwhelm any single service. If 100 protocols publish new data simultaneously, a message queue (like Kafka or RabbitMQ) buffers the events and workers process them at a sustainable rate. (3) Resilience -- if one consumer is temporarily down, events wait in the queue until it recovers. No data is lost, and other consumers continue processing normally. The current Artemis backend uses request-response: the frontend sends an HTTP GET request, the backend processes it synchronously, and returns JSON. This is simple and works well for user-facing queries, but it means every operation blocks until completion. A practical improvement: when a user saves a new dashboard, the backend currently saves it to PostgreSQL and returns immediately. But what if saving a dashboard should also trigger cache invalidation, send a Slack notification to the team, and update analytics tracking? In request-response, all of these would happen inside the save endpoint, making it slow and brittle. With event-driven architecture, saving the dashboard would publish a 'dashboard_saved' event. Separate consumers handle cache invalidation, notifications, and analytics independently. The save endpoint returns instantly, and the side effects happen asynchronously. This keeps the user experience fast while enabling complex downstream workflows.",
+      "hints": ["Think about the difference between synchronous (wait for response) and asynchronous (fire and forget) communication", "Consider what happens when multiple systems need to react to the same action, like a new protocol being added to Artemis"],
+      "difficulty": "medium",
       "source": "conceptual"
     }
   ]

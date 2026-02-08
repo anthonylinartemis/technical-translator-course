@@ -33,7 +33,9 @@ export interface Analogy {
   explanation: string;
 }
 
-export interface QuizQuestion {
+// Discriminated union for quiz questions
+export interface MultipleChoiceQuestion {
+  type: "multiple-choice";
   id: number;
   question: string;
   codeSnippet?: string;
@@ -45,12 +47,45 @@ export interface QuizQuestion {
   source?: "personal" | "artemis" | "conceptual";
 }
 
+export interface FreeResponseQuestion {
+  type: "free-response";
+  id: number;
+  question: string;
+  modelAnswer: string;
+  hints?: string[];
+  difficulty: "easy" | "medium" | "hard";
+  source?: "personal" | "artemis" | "conceptual";
+}
+
+export type QuizQuestion = MultipleChoiceQuestion | FreeResponseQuestion;
+
+// Quiz answer tracking
+export interface QuizAnswer {
+  questionId: number;
+  type: "multiple-choice" | "free-response";
+  selectedOption?: number;
+  freeResponseText?: string;
+  selfGraded?: boolean;
+  correct: boolean;
+}
+
 export interface ModuleProgress {
   sectionsCompleted: string[];
   quizScore: number | null;
   quizCompleted: boolean;
+  quizAnswers?: QuizAnswer[];
+  lastAccessedSection?: number;
+  lastAccessedAt?: string;
+  previousQuizScores?: number[];
 }
 
 export interface CourseProgress {
   [moduleId: number]: ModuleProgress;
+}
+
+// Course-wide state for resume tracking
+export interface CourseState {
+  lastModuleId?: number;
+  lastSectionIndex?: number;
+  lastAccessedAt?: string;
 }

@@ -99,6 +99,16 @@ pre, code {
   animation: chalk-draw 0.3s ease-out;
 }
 
+/* Fade-in animation for section transitions */
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeSlideIn 0.3s ease-out;
+}
+
 /* Selection color */
 ::selection {
   background: rgba(245, 166, 35, 0.3);
